@@ -1,5 +1,7 @@
 'use strict';
 {
+// WebViews de Android sin actualizar (Chrome < 86)
+if (!Element.prototype.replaceChildren) Element.prototype.replaceChildren = function (...n) { this.textContent = ''; this.append(...n); };
 const $ = id => document.getElementById(id), cv = $('cv'), cx = cv.getContext('2d');
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, clamp = (v, a, b) => Math.max(a, Math.min(b, v));

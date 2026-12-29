@@ -3,7 +3,7 @@
 # Descarga una vez las herramientas oficiales de Android en ANDROID_KIT; no hace falta Gradle ni Android Studio.
 set -euo pipefail
 cd "$(dirname "$0")"
-VERSION_CODE=2 VERSION_NAME=2.0          # sube ambos en cada entrega
+VERSION_CODE=3 VERSION_NAME=2.1          # sube ambos en cada entrega
 KIT=${ANDROID_KIT:-$HOME/.cache/android-kit}
 TOOLS=$KIT/bt/android-15 JAR=$KIT/platforms/android-35/android.jar URL=https://dl.google.com/android/repository
 get() { mkdir -p "$KIT"; curl -fsSo "$KIT/tmp.zip" "$URL/$1"; unzip -qo "$KIT/tmp.zip" -d "$KIT/$2"; rm "$KIT/tmp.zip"; }

@@ -58,7 +58,7 @@ const Nav = (() => {
       for (const [dx, dy, w] of NB) {
         const j = i + dx + dy * cols, v = f[i] + w;
         if (!free[j] || v >= f[j] || (dx && dy && !(free[i + dx] && free[i + dy * cols]))) continue;
-        f[j] = v; (buckets[v | 0] ||= []).push(j);
+        f[j] = v; (buckets[v | 0] = buckets[v | 0] || []).push(j);
       }
     }
     return f;
@@ -100,7 +100,7 @@ class Game {
   }
   addSquad(side, role, x, y, n, extra) {
     const d = this.stats[side][role], p = Nav.near(x, y);
-    n ??= d.n;
+    n = n ?? d.n;
     const s = { id: this.id++, role, d, side, x: p.x, y: p.y, goal: p, field: null, moving: false, units: [], face: side ? -1 : 1, ...extra };
     this.squads.push(s);
     for (let i = 0; i < n; i++) this.addUnit(s);
