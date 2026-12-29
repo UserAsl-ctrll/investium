@@ -78,6 +78,7 @@ export class Stage {
 
   resize(width: number, height: number): void {
     this.width = width; this.height = height;
+    this.atmosphere.setTurned(height > width);
     const t = TIERS[this.quality];
     this.renderer.setPixelRatio(Math.min(devicePixelRatio, t.scale));
     this.renderer.setSize(width, height, false);
@@ -125,7 +126,6 @@ export class Stage {
     hullClip.value = -1;
     this.renderer.render(this.scene, rig.camera);
     hullClip.value = 0;
-    rig.camera.layers.enableAll();
   }
 
   render(world: World, rig: CameraRig, seen: (u: Unit) => boolean, alpha: number, time: number, dt: number): void {
@@ -147,6 +147,7 @@ export class Stage {
     this.renderer.setRenderTarget(this.post.scene);
     this.renderer.setClearColor(0, 1);
     this.renderer.clear();
+    camera.layers.enableAll(); // the refraction pass narrows this to the hulls
     this.renderer.render(this.scene, camera);
     this.post.aberration = this.effects.aberration;
     this.post.render(camera, rig.focusDistance(), dt);

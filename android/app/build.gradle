@@ -1,0 +1,31 @@
+plugins { id 'com.android.application' }
+
+// The game itself is the web build in ../../dist, copied into the app's assets.
+def webBuild = file('../../dist')
+def copyGame = tasks.register('copyGame', Sync) {
+    doFirst { if (!new File(webBuild, 'index.html').exists()) throw new GradleException('Run "npm run build" first') }
+    from webBuild
+    into layout.buildDirectory.dir('game/www')
+}
+
+android {
+    namespace 'com.flotilla.sectordelta'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'com.flotilla.sectordelta'
+        minSdk 26
+        targetSdk 36
+        versionCode 1
+        versionName '0.2.0'
+    }
+    sourceSets.main.assets.srcDirs = [layout.buildDirectory.dir('game')]
+    buildTypes {
+        release {
+            minifyEnabled true
+            // Test signature. For Google Play, pass your own key; never commit it.
+            signingConfig signingConfigs.debug
+        }
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
+tasks.named('preBuild') { dependsOn copyGame }

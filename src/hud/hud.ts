@@ -8,15 +8,16 @@ const $ = <T extends HTMLElement = HTMLElement>(id: string): T => document.getEl
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
 export interface HudActions {
-  start(d: DifficultyName): void; resume(): void; focusPoint(): void; squad(i: number): void;
-  command(c: Exclude<Pending, null> | 'stop' | 'hold'): void; formation(f: FormationName): void;
+  start(d: DifficultyName): void; resume(): void; quit(): void; focusPoint(): void; squad(i: number): void;
+  command(c: Exclude<Pending, null> | 'stop' | 'hold' | 'clear'): void; assign(i: number): void; formation(f: FormationName): void;
   build(t: UnitType): void; cancel(i: number): void; pick(ids: number[]): void;
   fleet(): void; base(): void; pause(): void; cinema(): void; sky(): void; mute(): void; quality(): void;
   drawing(type: UnitType): HTMLCanvasElement;
 }
 export const BUILD_KEYS = ['Q', 'W', 'E', 'R', 'T'];
 const FORMATIONS: [FormationName, string, string][] = [['wedge', 'Q', 'Wedge'], ['box', 'W', 'Box'], ['diamond', 'E', 'Diamond'], ['echelon', 'R', 'Echelon']];
-const COMMANDS = [['move', 'V', 'Move'], ['attack', 'A', 'Attack-move'], ['stop', 'S', 'Stop'], ['hold', 'H', 'Hold position'], ['patrol', 'P', 'Patrol']] as const;
+const COMMANDS = [['move', 'V', 'Move'], ['attack', 'A', 'Attack-move'], ['stop', 'S', 'Stop'], ['hold', 'H', 'Hold position'], ['patrol', 'P', 'Patrol'], ['clear', 'Esc', 'Clear selection']] as const;
+const touch = matchMedia('(pointer: coarse)').matches;
 
 /** DOM panels. Structure is rebuilt only when its signature changes; numbers are patched in place. */
 export class Hud {
@@ -28,15 +29,23 @@ export class Hud {
     $('secondary').onclick = () => act.focusPoint();
     $('leave').onclick = () => act.cinema();
     $('system').innerHTML = [['fleet', 'Fleet', 'Select all warships (F)'], ['base', 'Base', 'Select motherbase (B)'], ['pause', 'Pause', 'Pause (space)'],
-      ['cinema', 'Cinema', 'Cinematic view (C)'], ['sky', 'Dusk', 'Day or dusk (L)'], ['mute', 'Sound', 'Sound (M)'], ['quality', 'Auto', 'Graphics quality (G)']]
+      ['cinema', 'Cinema', 'Cinematic view (C)'], ['sky', 'Dusk', 'Day or dusk (L)'], ['mute', 'Sound', 'Sound (M)'], ['quality', 'Auto', 'Graphics quality (G)'], ['more', 'More', 'More options']]
       .map(([id, text, title]) => `<button data-a="${id}" title="${title}">${text}</button>`).join('');
     $('system').onclick = (e) => {
-      const a = (e.target as HTMLElement).dataset.a as 'fleet' | undefined;
-      if (a) act[a]();
+      const a = (e.target as HTMLElement).dataset.a;
+      if (a === 'more') $('system').classList.toggle('open');
+      else if (a) act[a as 'fleet']();
       (e.target as HTMLElement).blur();
     };
     $('squads').innerHTML = Array.from({ length: 9 }, (_, i) => `<button title="Squad ${i + 1}. Shift+${i + 1} assigns the selection">${i + 1}</button>`).join('');
-    [...$('squads').children].forEach((b, i) => { (b as HTMLElement).onclick = () => act.squad(i); });
+    [...$('squads').children].forEach((b, i) => { 
+      const el = b as HTMLElement;
+      let timer = 0, held = false;
+      // Tap recalls, a long press stores the selection.
+      el.onpointerdown = () => { held = false; timer = window.setTimeout(() => { held = true; act.assign(i); navigator.vibrate?.(18); }, 450); };
+      el.onpointerup = el.onpointerleave = () => clearTimeout(timer);
+      el.onclick = () => { if (!held) act.squad(i); };
+    });
     $('commands').onclick = (e) => {
       const b = (e.target as HTMLElement).closest('button');
       if (!b) return;
@@ -119,15 +128,16 @@ export class Hud {
     if (ships) {
       this.panel('commands', `ships ${game.formation} ${game.pending}`, () => `<p></p>
         ${FORMATIONS.map(([f, k, t]) => `<button data-f="${f}" data-tip="${t} formation" aria-label="${t} formation" class="${game.formation === f ? 'on' : ''}">${svg(FORMATION_GLYPH[f])}<kbd>${k}</kbd></button>`).join('')}
-        ${COMMANDS.map(([c, k, t]) => `<button data-c="${c}" data-tip="${t}" aria-label="${t}" class="${game.pending === c ? 'on' : ''}">${svg(COMMAND_GLYPH[c])}<kbd>${k}</kbd></button>`).join('')}`);
+        ${COMMANDS.map(([c, k, t]) => `<button data-c="${c}" data-tip="${t}" aria-label="${t}" class="${game.pending === c ? 'on' : ''}">${svg(COMMAND_GLYPH[c])}<em>${t.split(/[ -]/)[0]}</em><kbd>${k}</kbd></button>`).join('')}`);
     } else {
       this.panel('commands', `build ${state.queue.map((q) => q.type)}`, () => `<p></p><div class="queue">${state.queue.slice(0, 7).map((q, i) => `<button data-q="${i}" data-tip="Cancel and refund" aria-label="Cancel ${SPECS[q.type].name}"><i></i>${svg(UNIT_GLYPH[q.type])}</button>`).join('')}</div>
-        ${BUILDABLE.map((t, i) => `<button class="build" data-t="${t}" data-tip="${SPECS[t].name}. ${SPECS[t].role}" aria-label="Build ${SPECS[t].name}">${svg(UNIT_GLYPH[t])}<small>${SPECS[t].cost}</small><kbd>${BUILD_KEYS[i]}</kbd></button>`).join('')}`);
+        ${BUILDABLE.map((t, i) => `<button class="build" data-t="${t}" data-tip="${SPECS[t].name}. ${SPECS[t].role}" aria-label="Build ${SPECS[t].name}">${svg(UNIT_GLYPH[t])}<em>${t}</em><small>${SPECS[t].cost}</small><kbd>${BUILD_KEYS[i]}</kbd></button>`).join('')}`);
       for (const b of $('commands').querySelectorAll<HTMLElement>('.build')) b.classList.toggle('no', state.credits < SPECS[b.dataset.t as UnitType].cost);
       const bar = $('commands').querySelector<HTMLElement>('.queue i'), q = state.queue[0];
       if (bar && q) bar.style.height = `${(1 - q.left / q.total) * 100}%`;
     }
-    const idle = game.pending ? 'Click the sea to confirm. Esc cancels.' : ships ? 'Right-click to move or attack' : 'Shipyard';
+    $('commands').classList.toggle('pending', !!game.pending);
+    const idle = game.pending ? `${touch ? 'Tap' : 'Click'} the sea to confirm` : ships ? (touch ? 'Tap the sea to move, an enemy to attack' : 'Right-click to move or attack') : 'Shipyard';
     $('commands').querySelector('p')!.textContent = this.tip || idle;
   }
 
@@ -153,16 +163,16 @@ export class Hud {
 
   help(back: () => void): void {
     this.menu(`<div class="ships">${BUILDABLE.map((t) => `<div>${svg(UNIT_GLYPH[t])}<p style="font-size:15px">${SPECS[t].name}. <span>${SPECS[t].role}</span></p></div>`).join('')}</div>
-      <table>${[['Click or drag a box', 'Select ships'], ['Right-click', 'Move, or attack an enemy. Shift queues orders'], ['A, then click', 'Advance and fight anything on the way'], ['Q W E R', 'Formation, or build with the base selected'],
-        ['Shift+1 to 9, then 1 to 9', 'Assign and recall squads'], ['Arrows, middle drag, wheel', 'Move and zoom the camera'], ['Space', 'Pause. You can still give orders'], ['C / L', 'Cinematic view / day and dusk'],
-        ['Touch', 'Tap to select, tap the sea to move, drag to pan, pinch to zoom']].map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join('')}</table>
+      <table>${(touch ? [['Tap a ship', 'Select it. Double tap selects its class'], ['Hold, then drag', 'Select with a box'], ['Tap the sea or an enemy', 'Move or attack'], ['Drag, pinch', 'Move and zoom the camera'],
+        ['Tap 1 to 5', 'Recall a squad. Hold to store the selection'], ['Fleet, Base', 'All warships, or the shipyard']] : [['Click or drag a box', 'Select ships'], ['Right-click', 'Move, or attack an enemy. Shift queues orders'], ['A, then click', 'Advance and fight anything on the way'], ['Q W E R', 'Formation, or build with the base selected'],
+        ['Shift+1 to 9, then 1 to 9', 'Assign and recall squads'], ['Arrows, middle drag, wheel', 'Move and zoom the camera'], ['Space', 'Pause. You can still give orders'], ['C / L', 'Cinematic view / day and dusk']]).map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join('')}</table>
       <p style="font-size:15px">Turquoise shoals slow heavy ships. Fog banks halve the distance at which ships are detected.</p>
       <div class="row"><button class="main" data-m="back">Back</button></div>`, { back });
   }
 
   pauseMenu(): void {
     this.menu('<h1>PAUSED</h1><div class="row"><button class="main" data-m="resume">Resume</button><button data-m="help">Ships and controls</button><button data-m="quit">Abandon battle</button></div>',
-      { resume: () => this.act.resume(), help: () => this.help(() => this.pauseMenu()), quit: () => this.title() });
+      { resume: () => this.act.resume(), help: () => this.help(() => this.pauseMenu()), quit: () => this.act.quit() });
   }
 
   result(game: Game): void {
@@ -170,6 +180,6 @@ export class Hud {
     this.menu(`<h1>${won ? 'SECTOR SECURED' : 'FLEET DEFEATED'}</h1>
       <table>${[['Battle time', clock(game.world.time)], ['Enemy ships sunk', foe.lost], ['Ships lost', me.lost], ['Ships built', me.built]].map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join('')}</table>
       <div class="row"><button class="main" data-m="again">Fight again</button><button data-m="menu">Change difficulty</button></div>`,
-    { again: () => this.act.start(game.difficulty), menu: () => this.title() });
+    { again: () => this.act.start(game.difficulty), menu: () => this.act.quit() });
   }
 }

@@ -12,6 +12,7 @@ export class Controls {
   private pointers = new Map<number, { x: number; y: number }>();
   private down: { x: number; y: number; button: number; moved: boolean; touch: boolean } | null = null;
   private pinch = 0;
+  private hold = 0;
   private mouse = { x: -1, y: -1 };
   private lastTap = { id: 0, time: 0 };
 
@@ -51,8 +52,15 @@ export class Controls {
   private onDown(e: PointerEvent): void {
     if (!this.enabled || this.rig.chase) return;
     this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    if (this.pointers.size === 2) { this.down = null; this.pinch = this.spread(); return; }
+    if (this.pointers.size === 2) { this.down = null; this.overlay.box = null; this.pinch = this.spread(); return; }
     this.down = { x: e.clientX, y: e.clientY, button: e.button, moved: false, touch: e.pointerType === 'touch' };
+    clearTimeout(this.hold);
+    // Touch: hold still, then drag, to draw a selection box.
+    if (this.down.touch) this.hold = window.setTimeout(() => {
+      if (!this.down || this.down.moved || this.pointers.size !== 1) return;
+      this.overlay.box = { x0: this.down.x, y0: this.down.y, x1: this.down.x, y1: this.down.y };
+      navigator.vibrate?.(18);
+    }, 320);
     this.view.setPointerCapture(e.pointerId);
   }
 
@@ -63,7 +71,7 @@ export class Controls {
 
   private drag(dx: number, dy: number): void {
     const m = this.rig.metresPerPixel(innerHeight);
-    this.rig.pan(-dx * m, -dy * m * 1.5);
+    this.rig.panScreen(-dx * m, -dy * m * 1.5);
   }
 
   private onMove(e: PointerEvent): void {
@@ -83,7 +91,8 @@ export class Controls {
     if (!d) return;
     if (!d.moved && Math.hypot(e.clientX - d.x, e.clientY - d.y) > (d.touch ? 10 : 5)) d.moved = true;
     if (!d.moved) return;
-    if (d.touch || d.button === 1) this.drag(dx, dy);
+    if (this.overlay.box) { this.overlay.box.x1 = e.clientX; this.overlay.box.y1 = e.clientY; }
+    else if (d.touch || d.button === 1) this.drag(dx, dy);
     else if (d.button === 0) this.overlay.box = { x0: d.x, y0: d.y, x1: e.clientX, y1: e.clientY };
   }
 
@@ -95,7 +104,7 @@ export class Controls {
     const game = this.game();
     if (this.overlay.box) {
       const units = this.overlay.inBox(game);
-      if (units.length || !e.shiftKey) game.select(units, e.shiftKey);
+      if (units.length || (!e.shiftKey && !d.touch)) game.select(units, e.shiftKey);
       this.overlay.box = null;
       return;
     }
@@ -125,6 +134,6 @@ export class Controls {
       if (my < edge) z--; else if (my > innerHeight - edge) z++;
     }
     const s = this.rig.goal.dist * 0.75 * dt;
-    if (x || z) this.rig.pan(x * s, z * s);
+    if (x || z) this.rig.panScreen(x * s, z * s);
   }
 }

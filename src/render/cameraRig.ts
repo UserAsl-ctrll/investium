@@ -7,6 +7,9 @@ const RAD = Math.PI / 180, FOV = 26;
 export const CAMERA_FAR = 14000;
 const MIN = 260, MAX = 1750;
 
+/** On upright screens the battlefield turns a quarter: own base at the bottom, enemy at the top. */
+export const isPortrait = (): boolean => innerHeight > innerWidth;
+
 /** Elevated RTS camera with damped motion, plus a cinematic chase view of a single ship. */
 export class CameraRig {
   readonly camera = new THREE.PerspectiveCamera(FOV, 1, 20, CAMERA_FAR);
@@ -16,17 +19,28 @@ export class CameraRig {
   private chaseAngle = 0;
   private look = new THREE.Vector3();
   private fit = 1;
+  /** Ground directions that point right and down on screen. */
+  readonly right = { x: 1, z: 0 };
+  readonly down = { x: 0, z: 1 };
 
   resize(w: number, h: number): void {
     this.camera.aspect = w / h;
     // Portrait screens pull back so the same width of sea stays in view.
     this.fit = Math.max(1, 1.5 / this.camera.aspect) ** 0.7;
     this.camera.updateProjectionMatrix();
+    const upright = h > w;
+    Object.assign(this.right, upright ? { x: 0, z: -1 } : { x: 1, z: 0 });
+    Object.assign(this.down, upright ? { x: 1, z: 0 } : { x: 0, z: 1 });
   }
 
   jump(x: number, z: number, dist = this.goal.dist): void {
     Object.assign(this.goal, { x, z, dist });
     Object.assign(this.at, this.goal);
+  }
+
+  /** Pan by metres measured along the screen axes. */
+  panScreen(sx: number, sy: number): void {
+    this.pan(this.right.x * sx + this.down.x * sy, this.right.z * sx + this.down.z * sy);
   }
 
   pan(dx: number, dz: number): void {
@@ -64,7 +78,7 @@ export class CameraRig {
       const pitch = (35 + 13 * clamp((this.at.dist - MIN) / (MAX - MIN), 0, 1)) * RAD;
       const s = shake * d * 0.0016;
       this.look.set(this.at.x + Math.sin(time * 41) * s, 0, this.at.z + Math.cos(time * 37) * s);
-      c.position.set(this.look.x, Math.sin(pitch) * d, this.look.z + Math.cos(pitch) * d);
+      c.position.set(this.look.x + this.down.x * Math.cos(pitch) * d, Math.sin(pitch) * d, this.look.z + this.down.z * Math.cos(pitch) * d);
       c.lookAt(this.look);
     }
     // A tight depth range keeps the shadow cascades and the depth buffer sharp.
@@ -91,7 +105,7 @@ export class CameraRig {
       const half = Math.max(260, d * 1.3);
       return { x: this.look.x + f.x * half * 0.5, z: this.look.z + f.z * half * 0.5, half };
     }
-    return { x: this.look.x, z: this.look.z - d * 0.13, half: d * 0.56 * Math.max(0.75, this.camera.aspect / 1.78) };
+    return { x: this.look.x - this.down.x * d * 0.13, z: this.look.z - this.down.z * d * 0.13, half: d * 0.56 * Math.max(0.75, this.camera.aspect / 1.78) };
   }
 
   /** World point on the water under a screen position (CSS pixels). */

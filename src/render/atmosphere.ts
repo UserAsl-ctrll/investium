@@ -33,7 +33,8 @@ export class Atmosphere {
   private blend = 1;
   private from: Record<string, THREE.Color> = {};
   private fromSun = new THREE.Vector3();
-  private environments = {} as Record<Sky, THREE.Texture>;
+  private environments = {} as Record<Sky, THREE.WebGLRenderTarget>;
+  private turned = false;
 
   constructor(private renderer: THREE.WebGLRenderer, private scene: THREE.Scene, sea: THREE.Texture) {
     this.uniforms = {
@@ -62,6 +63,20 @@ export class Atmosphere {
     this.apply(1);
   }
 
+  /** Keeps the light on the same side of the picture when the battlefield is turned for upright screens. */
+  setTurned(turned: boolean): void {
+    if (turned === this.turned) return;
+    this.turned = turned;
+    this.blend = 1;
+    this.bake();
+    this.apply(1);
+  }
+
+  private direction(name: Sky): THREE.Vector3 {
+    const [x, y, z] = PRESETS[name].sun;
+    return (this.turned ? new THREE.Vector3(z, y, -x) : new THREE.Vector3(x, y, z)).normalize();
+  }
+
   private values(name: Sky): Record<string, THREE.Color> {
     const p = PRESETS[name];
     const c = (hex: string, k = 1) => new THREE.Color(hex).multiplyScalar(k);
@@ -84,12 +99,15 @@ export class Atmosphere {
     for (const name of ['day', 'dusk'] as Sky[]) {
       const v = this.values(name);
       for (const n of LERPED) (this.uniforms[n].value as THREE.Color).copy(v[n]);
-      (this.uniforms.uSunDir.value as THREE.Vector3).set(...PRESETS[name].sun).normalize();
+      (this.uniforms.uSunDir.value as THREE.Vector3).copy(this.direction(name));
       // Light bounced from the sea fills the underside of the hulls.
       ground.material.color.copy(v.uMid).lerp(new THREE.Color(v.uMid.g, v.uMid.g, v.uMid.g), 0.45).multiplyScalar(1.8);
-      this.environments[name] = pmrem.fromScene(stage, 0.02).texture;
+      this.environments[name]?.dispose();
+      this.environments[name] = pmrem.fromScene(stage, 0.02);
     }
     pmrem.dispose();
+    ground.geometry.dispose();
+    ground.material.dispose();
   }
 
   get sky(): Sky { return this.current; }
@@ -106,7 +124,7 @@ export class Atmosphere {
     const p = PRESETS[this.current];
     const v = this.values(this.current);
     const sun = this.uniforms.uSunDir.value as THREE.Vector3;
-    const target = new THREE.Vector3(...p.sun).normalize();
+    const target = this.direction(this.current);
     if (k >= 1) {
       for (const n of LERPED) (this.uniforms[n].value as THREE.Color).copy(v[n]);
       sun.copy(target);
@@ -119,7 +137,7 @@ export class Atmosphere {
     this.uniforms.uClouds.value = mix('clouds');
     this.exposure = mix('exposure');
     this.lights = mix('lights');
-    this.scene.environment = k > 0.5 ? this.environments[this.current] : this.environments[this.current === 'day' ? 'dusk' : 'day'];
+    this.scene.environment = k > 0.5 ? this.environments[this.current].texture : this.environments[this.current === 'day' ? 'dusk' : 'day'].texture;
     this.scene.environmentIntensity = 1.25 * (0.55 + 0.45 * Math.abs(k * 2 - 1));
     this.sun.color.copy(this.uniforms.uSunColor.value as THREE.Color);
     this.sun.intensity = 1;

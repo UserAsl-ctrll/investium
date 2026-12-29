@@ -44,3 +44,16 @@ The compiler reports any step you miss, except the `BUILDABLE` list.
 ## Licences
 
 Three.js (MIT), Barlow typeface (SIL OFL 1.1, bundled from `@fontsource/barlow`).
+
+## Android app
+
+Portrait only. `android/` is one activity that shows the web build from the APK's own assets, with no network permission and no extra libraries.
+
+```
+npm run build
+cd android && ./gradlew assembleRelease   # app/build/outputs/apk/release/app-release.apk
+```
+
+Needs JDK 17+ and the Android SDK (`ANDROID_HOME`). The build is signed with the machine's debug key, which is fine for testing. For Google Play, create your own key, set it in `signingConfigs` and raise `versionCode` on every release. Android refuses to update an app signed with a different key: uninstall the old one first.
+
+On upright screens the battlefield turns a quarter (`CameraRig.right` / `down`), so your base is at the bottom. The simulation does not know about it.

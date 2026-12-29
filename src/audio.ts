@@ -28,6 +28,8 @@ export class Sound {
     sea.start(); lfo.start();
   }
 
+  suspend(off: boolean): void { if (off) void this.ctx?.suspend(); else void this.ctx?.resume(); }
+
   toggle(): boolean {
     this.muted = !this.muted;
     if (this.ctx) this.out.gain.setTargetAtTime(this.muted ? 0 : 0.5, this.ctx.currentTime, 0.05);

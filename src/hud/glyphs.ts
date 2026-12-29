@@ -15,6 +15,7 @@ export const FORMATION_GLYPH: Record<FormationName, string> = {
 export const COMMAND_GLYPH = {
   move: 'M5 19 18 6M9 5H19V15', attack: 'M12 5A7 7 0 1 1 11.99 5ZM12 1V8M12 16V23M1 12H8M16 12H23',
   stop: 'M12 3A9 9 0 1 1 11.99 3ZM8 8 16 16M16 8 8 16', hold: 'M7 12V6M10.3 11V4M13.6 11V4.5M17 12V7M7 12C5 10 3.5 11 5 13.5L8 19C9 21 17 21.5 17 15V12',
+  clear: 'M5 9V5H9M15 5H19V9M19 15V19H15M9 19H5V15',
   patrol: 'M12 3A9 9 0 1 1 11.99 3ZM9.5 17V7H13A3 3 0 0 1 13 13H9.5',
 };
 export const svg = (d: string): string => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;

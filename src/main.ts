@@ -4,7 +4,7 @@ import { BUILD_KEYS, Hud } from './hud/hud';
 import { Overlay } from './hud/overlay';
 import { Radar } from './hud/radar';
 import { Controls, type KeyActions } from './input/controls';
-import { CameraRig } from './render/cameraRig';
+import { CameraRig, isPortrait } from './render/cameraRig';
 import { QUALITIES, Stage, type Quality } from './render/stage';
 import { blueprint } from './render/blueprint';
 import { BUILDABLE, RULES } from './sim/world';
@@ -41,7 +41,7 @@ function begin(difficulty: DifficultyName, seed?: number): void {
   orderGroup(game.world, wing, 'move', 180, -420, 'echelon');
   for (const u of wing) u.speed = 14;
   rig.chase = null;
-  rig.jump(570, -62, 850);
+  if (isPortrait()) rig.jump(585, 5, 780); else rig.jump(570, -62, 850);
   stage.post.cut();
   owed = 0;
 }
@@ -62,7 +62,8 @@ function togglePause(): void {
   hud.label('pause', paused ? 'Resume' : 'Pause', paused);
 }
 
-const command = (c: 'move' | 'attack' | 'patrol' | 'stop' | 'hold'): void => {
+const command = (c: 'move' | 'attack' | 'patrol' | 'stop' | 'hold' | 'clear'): void => {
+  if (c === 'clear') { game.select([]); return; }
   if (c === 'stop' || c === 'hold') { game.halt(c === 'stop' ? 'idle' : 'hold'); sound.ui(); }
   else game.pending = game.pending === c ? null : c;
 };
@@ -89,8 +90,9 @@ const hud = new Hud({
     hud.toast('Take Sector Delta');
   },
   resume() { paused = false; hud.hideMenu(); controls.enabled = true; hud.label('pause', 'Pause'); },
+  quit() { mode = 'menu'; paused = false; controls.enabled = false; begin('officer', 7); hud.title(); },
   focusPoint() { const p = game.nextPoint(); if (p) { rig.goal.x = p.x; rig.goal.z = p.z; } },
-  squad, command, build,
+  squad: (i) => squad(i), assign: (i) => { game.assign(i); hud.toast(`Squad ${i + 1} stored`); }, command, build,
   formation: (f) => { game.setFormation(f); sound.ui(); },
   cancel: (i) => game.world.cancelBuild(PLAYER, i),
   pick: (ids) => game.select(ids.map((id) => game.world.units.get(id)!).filter(Boolean)),
@@ -125,7 +127,7 @@ Object.assign(keys, {
     if (rig.chase) cinema(false);
     else if (game.pending) game.pending = null;
     else if (game.selection.size) game.select([]);
-    else if (controls.enabled) { paused = true; controls.enabled = false; hud.pauseMenu(); }
+    else openPauseMenu();
   },
 } satisfies KeyActions);
 const controls = new Controls(el<HTMLCanvasElement>('view'), rig, overlay, radar, () => game, keys);
@@ -177,7 +179,7 @@ function frame(dt: number): void {
     for (const e of game.world.drainEvents()) react(e);
   }
   if (rig.chase && !game.world.units.has(rig.chase.id)) cinema(false);
-  if (mode === 'menu') { rig.goal.x = 560 + Math.sin(time * 0.05) * 40; rig.goal.z = -20; }
+  if (mode === 'menu') { rig.goal.x = isPortrait() ? 640 : 560 + Math.sin(time * 0.05) * 40; rig.goal.z = isPortrait() ? -10 : -20; }
   controls.update(dt);
   rig.update(dt, time, calm ? 0 : stage.effects.shake);
   stage.render(game.world, rig, game.visible, owed / RULES.tick, time, paused ? 0 : dt);
@@ -190,8 +192,27 @@ function frame(dt: number): void {
 }
 
 addEventListener('resize', resize);
+
+/** Leaves the battle on hold. Used by Esc, the Android back button and when the app goes to the background. */
+function openPauseMenu(): void {
+  if (mode !== 'play' || !controls.enabled) return;
+  if (rig.chase) cinema(false);
+  paused = true; controls.enabled = false; hud.pauseMenu();
+}
+document.addEventListener('visibilitychange', () => { sound.suspend(document.hidden); if (document.hidden) openPauseMenu(); });
+/** Android back button. Returns false when there is nothing left to close, so the app can exit. */
+Object.assign(window, {
+  appBack(): boolean {
+    if (mode === 'play' && rig.chase) cinema(false);
+    else if (mode === 'play' && controls.enabled) { if (game.pending) game.pending = null; else openPauseMenu(); }
+    else if (document.querySelector('[data-m=back]')) document.querySelector<HTMLElement>('[data-m=back]')!.click();
+    else if (mode === 'play') document.querySelector<HTMLElement>('[data-m=resume]')?.click();
+    else return false;
+    return true;
+  },
+});
 if (calm) { stage.post.shutter = 0; stage.effects.calm = true; }
-stage.setQuality(fixed ?? 'high');
+stage.setQuality(fixed ?? (matchMedia('(pointer: coarse)').matches ? 'medium' : 'high'));
 resize();
 begin('officer', 7);
 hud.title();
