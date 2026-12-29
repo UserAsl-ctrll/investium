@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Sin permisos: el juego va entero dentro del APK y no usa internet. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="app.guardianes.puente">
+  <application android:label="Guardianes del puente" android:icon="@mipmap/icon" android:theme="@style/Game" android:allowBackup="true" android:appCategory="game" android:hardwareAccelerated="true">
+    <activity android:name=".MainActivity" android:exported="true" android:screenOrientation="sensorLandscape" android:launchMode="singleTask" android:resizeableActivity="true"
+      android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode|density|fontScale">
+      <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+    </activity>
+  </application>
+</manifest>

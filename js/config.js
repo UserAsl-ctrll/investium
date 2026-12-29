@@ -17,28 +17,44 @@ const MAP = {
   hillPost: { x: 330, y: 150 },
 };
 
-// arrow = fracción de daño que recibe de flechas. range = 0 -> cuerpo a cuerpo.
-const UNITS = {
-  archer:  { side: 0, name: 'Arqueros',  n: 6, hp: 44,  dmg: 13, cd: 1.7, range: 250, speed: 64, r: 9,  arrow: 1 },
-  spear:   { side: 0, name: 'Lanceros',  n: 6, hp: 112, dmg: 15, cd: .9,  range: 0,   speed: 60, r: 9,  arrow: .7 },
-  raider:  { side: 1, name: 'Saqueadores', n: 7, hp: 46, dmg: 9, cd: .9,  range: 0,   speed: 62, r: 9,  arrow: 1,   gold: 3 },
-  guard:   { side: 1, name: 'Escudos',   n: 6, hp: 105, dmg: 12, cd: 1,   range: 0,   speed: 42, r: 10, arrow: .3,  gold: 5 },
-  bow:     { side: 1, name: 'Ballestas', n: 5, hp: 38,  dmg: 9,  cd: 2.1, range: 205, speed: 50, r: 9,  arrow: 1,   gold: 4 },
-  wagon:   { side: 1, name: 'Carro',     n: 1, hp: 620, dmg: 20, cd: 1.4, range: 0,   speed: 27, r: 26, arrow: .1,  gold: 35, area: 46, camp: 5 },
-  warlord: { side: 1, name: 'Caudillo',  n: 1, hp: 1500, dmg: 34, cd: 1.3, range: 0,  speed: 32, r: 18, arrow: .4,  gold: 100, area: 48, camp: 8 },
+// Papeles comunes a todos los ejércitos. arrow = fracción de daño que recibe de proyectiles; range 0 = cuerpo a cuerpo;
+// splash = radio de explosión; area = golpe que barre; camp = daño al campamento por golpe.
+const ROLES = {
+  inf:   { n: 5, hp: 125, dmg: 16, cd: .95, range: 0,   speed: 58, r: 11, arrow: .75, camp: .9, cost: 70,  gold: 4 },
+  guard: { n: 4, hp: 210, dmg: 25, cd: 1.1, range: 0,   speed: 47, r: 12, arrow: .42, camp: 1.4, cost: 110, gold: 7 },
+  shot:  { n: 5, hp: 55,  dmg: 15, cd: 1.7, range: 250, speed: 60, r: 11, arrow: 1,   camp: .6, cost: 90,  gold: 4 },
+  siege: { n: 1, hp: 520, dmg: 46, cd: 4,   range: 295, speed: 31, r: 26, arrow: .3,  camp: 5,  cost: 150, gold: 30, splash: 60 },
+  hero:  { n: 1, hp: 980, dmg: 38, cd: 1.1, range: 0,   speed: 88, r: 20, arrow: .45, camp: 6,  cost: 170, gold: 60, area: 46, max: 1 },
 };
+const MELEE = ['inf', 'guard', 'hero'];
+// Lo que hace distinto a cada ejército: multiplicadores sobre ROLES, y qué dispara.
+const FACTIONS = {
+  japon:     { trait: 'Samuráis demoledores y arcabuces que pegan fuerte', shot: 'ball', siege: 'ball', mods: { guard: { dmg: 1.3 }, shot: { dmg: 1.75, cd: 1.6 } } },
+  europa:    { trait: 'La mejor armadura: las flechas rebotan', shot: 'arrow', siege: 'ball', mods: { guard: { hp: 1.15, arrow: .6 }, inf: { arrow: .8 }, shot: { dmg: 1.45, cd: 1.35 } } },
+  sultanato: { trait: 'Los más rápidos en moverse y en disparar', shot: 'arrow', siege: 'ball', mods: { inf: { speed: 1.18 }, guard: { speed: 1.18 }, shot: { cd: .87, speed: 1.15 }, siege: { speed: 1.4 }, hero: { speed: 1.12 } } },
+  mongoles:  { trait: 'Arcos de largo alcance y fuego que se extiende', shot: 'arrow', siege: 'pot', mods: { shot: { range: 1.15 }, siege: { splash: 1.3 }, inf: { speed: 1.08 }, hero: { speed: 1.1 } } },
+  hierro:    { trait: 'Fusiles rápidos y máquinas muy resistentes', shot: 'ball', siege: 'ball', mods: { shot: { dmg: .72, cd: .62 }, siege: { hp: 1.35, speed: .9 }, inf: { dmg: 1.15, speed: .92 } } },
+};
+const LEVELS = { facil: { name: 'Fácil', hp: .42, dmg: .7 }, normal: { name: 'Normal', hp: .55, dmg: .85 }, dificil: { name: 'Difícil', hp: .68, dmg: 1 } };
 
-// Una letra por escuadra. Mayúscula = sube al cerro a por los arqueros.
-const WAVE_KEY = { r: 'raider', g: 'guard', b: 'bow', w: 'wagon', j: 'warlord' };
-const WAVES = ['rrr', 'rrrgg', 'rgwgR', 'rgbgbrR', 'wgrgwrRR', 'gbgwbgwrbR', 'gwgjgbwbrR'];
+// Una letra por escuadra enemiga. Mayúscula = sube al cerro a por los tiradores.
+const WAVE_KEY = { i: 'inf', g: 'guard', s: 'shot', m: 'siege', h: 'hero' };
+const WAVES = ['iii', 'iiisg', 'igmsI', 'iigsmsI', 'mgigsiII', 'sgigmsgmI', 'gmhigsmsgI'];
 
-const START = { gold: 80, squads: [['archer',405,140],['archer',290,150],['archer',175,225],['spear',560,390],['spear',500,480],['spear',400,560]] };
-const COST = { spear: 70, archer: 90, heal: 50 };
+const START = { gold: 90, squads: [['shot',405,140],['shot',290,150],['shot',175,225],['guard',570,385],['inf',490,475],['inf',385,560]] };
+const COST_HEAL = 60;
 const MAX_SQUADS = 10;
 const BREAK = 25;                       // segundos entre oleadas
 const HILL = { range: 1.35, dmg: 1.35 }; // ventaja de altura
 const POWERS = {
-  rain:   { cd: 24, r: 90, arrows: 30, dmg: 20, time: 1.6 },
+  rain:   { cd: 24, r: 90, arrows: 30, dmg: 22, time: 1.6 },
   wall:   { cd: 28, time: 8, taken: .35 },
-  charge: { cd: 26, time: 3, speed: 2.1, dmg: 26, push: 300 },
+  charge: { cd: 26, time: 3, speed: 2, dmg: 28, push: 300 },
+};
+
+const statsOf = (faction, role, k = { hp: 1, dmg: 1 }) => {
+  const d = { ...ROLES[role], role, faction }, m = FACTIONS[faction].mods[role] || {};
+  for (const x in m) d[x] *= m[x];
+  d.hp *= k.hp; d.dmg *= k.dmg; d.bullet = d.range ? FACTIONS[faction][role] : null;
+  return d;
 };

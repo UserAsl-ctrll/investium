@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <title>Guardianes del puente</title>
-<meta name="claude:search" content="Juego de estrategia en tiempo real en español. Mandas escuadras de arqueros y lanceros para defender un puente sobre una cascada contra siete oleadas. Paisaje isométrico pintado, con escudos rojos y amarillos. Táctica medieval, RTS, defensa de campamento.">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@500;700;800&family=Grenze+Gotisch:wght@600&display=swap">
+<meta name="claude:search" content="Juego de estrategia en tiempo real en español. Eliges entre cinco ejércitos (Japón, Europa medieval, Sultanato mameluco, Mongoles y la distópica Orden de Hierro) y defiendes un puente contra siete oleadas. Veinticinco tropas dibujadas a tinta, con galería, artillería y héroes a caballo. RTS, táctica, defensa.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="stylesheet" href="style.css">
 </head>
-<body>
+<body class="menu">
 <header>
+  <button id="toMenu">Menú</button>
   <div id="waveBox"><b id="wave"></b><span id="status"></span></div>
   <div class="stat" id="campBox"><span>Campamento</span><i><u id="campBar"></u></i><b id="camp"></b></div>
   <div class="stat"><span>Oro</span><b id="gold"></b></div>
@@ -23,34 +23,42 @@
   <canvas id="cv" aria-label="Campo de batalla"></canvas>
   <button id="go">Que vengan</button>
   <p id="tip" role="status"></p>
-  <section id="panel">
-    <h1 id="pTitle">Guardianes del puente</h1>
-    <p id="pText">Siete oleadas quieren cruzar y quemar tu campamento. Las verás formar al otro lado antes de atacar.</p>
-    <ul id="pHow">
-      <li><canvas data-crest="spear"></canvas><span><b>Lanceros</b> cierran el puente. Paran escudos y carros.</span></li>
-      <li><canvas data-crest="archer"></canvas><span><b>Arqueros</b> disparan más lejos y más fuerte desde el cerro.</span></li>
-      <li><canvas data-crest="wagon"></canvas><span><b>Carros</b> casi no notan las flechas: ve a por ellos con lanzas.</span></li>
-    </ul>
-    <p id="pKeys">Toca una escuadra y luego el terreno. Con ratón, arrastra para elegir varias.</p>
-    <button id="start">Defender el puente</button>
+  <div id="powers">
+    <button data-power="rain"><canvas></canvas><span>Lluvia</span></button>
+    <button data-power="wall"><canvas></canvas><span>Muro</span></button>
+    <button data-power="charge"><canvas></canvas><span>Carga</span></button>
+  </div>
+  <section id="panel" hidden>
+    <h2 id="pTitle"></h2>
+    <p id="pText"></p>
+    <div><button id="again" class="main">Jugar otra vez</button><button id="back">Elegir ejército</button></div>
   </section>
 </main>
 <footer>
   <div id="squads" aria-label="Escuadras"></div>
-  <div id="powers">
-    <button data-power="rain"><b>Lluvia de flechas</b><span>Elige una zona</span><kbd>Q</kbd></button>
-    <button data-power="wall"><b>Muro de escudos</b><span>Lanceros aguantan 8 s</span><kbd>W</kbd></button>
-    <button data-power="charge"><b>Carga</b><span>Empuja al barranco</span><kbd>E</kbd></button>
-  </div>
-  <div id="shop">
-    <button data-buy="spear"><b>Lanceros</b><span></span></button>
-    <button data-buy="archer"><b>Arqueros</b><span></span></button>
-    <button data-buy="heal"><b>Curar y reponer</b><span></span></button>
-  </div>
+  <div id="shop"></div>
 </footer>
+
+<section id="menu">
+  <div id="top"><h1>Guardianes del puente</h1><div id="tabs" role="tablist" aria-label="Tu ejército"></div></div>
+  <div id="about"><h2 id="fName"></h2><p><span id="fEra"></span>. <span id="fTrait"></span>.</p></div>
+  <div id="cards"></div>
+  <div id="setup">
+    <div class="pick"><span>Rival</span><div id="foes"></div></div>
+    <div class="pick"><span>Dificultad</span><div id="levels"></div></div>
+    <button id="resume" hidden>Continuar</button>
+    <button id="start" class="main">Defender el puente</button>
+  </div>
+</section>
 <script src="js/config.js"></script>
 <script src="js/sim.js"></script>
 <script src="js/paint.js"></script>
+<script src="js/ink.js"></script>
+<script src="js/army/japon.js"></script>
+<script src="js/army/europa.js"></script>
+<script src="js/army/sultanato.js"></script>
+<script src="js/army/mongoles.js"></script>
+<script src="js/army/hierro.js"></script>
 <script src="js/sound.js"></script>
 <script src="js/main.js"></script>
 </body>

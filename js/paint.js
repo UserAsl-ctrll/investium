@@ -1,5 +1,5 @@
 'use strict';
-// Todo el arte se pinta por código: escenario, soldados y estandartes. Ninguna imagen externa.
+// El escenario, pintado por código. Las tropas están en ink.js y army/.
 
 const rng = seed => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 const mix = (a, b, t) => {
@@ -168,75 +168,4 @@ function paintMap(c) {
 function paintFront(c, pine) {
   const P = pine(c);
   for (const [x, y, h] of [[18,900,130],[102,905,120],[338,915,185],[436,912,170],[-90,910,170],[-200,915,210],[975,912,170],[1070,915,150],[1170,918,190],[1290,915,170],[1420,918,220],[700,915,80]]) P(x, y, h, .55);
-}
-
-// --- Soldados. Origen en los pies, mirando a la derecha.
-const LOOK = {
-  archer:  { body: '#b8301f', dark: '#7d1f1a', head: '#c9402a', skin: '#e0ab84', legs: '#4a2b26', kind: 'bow' },
-  spear:   { body: '#e3a72c', dark: '#a87420', head: '#8a8f92', skin: '#dca67e', legs: '#4d4038', kind: 'spear' },
-  raider:  { body: '#2f2d33', dark: '#1d1b21', head: '#3d3a42', skin: '#b58d74', legs: '#1a181d', kind: 'axe' },
-  guard:   { body: '#5f6a68', dark: '#3c4445', head: '#8d9996', skin: '#a7836c', legs: '#24262a', kind: 'shield' },
-  bow:     { body: '#3f4a45', dark: '#272f2d', head: '#2a302f', skin: '#a7836c', legs: '#1e2222', kind: 'bow' },
-  warlord: { body: '#26232b', dark: '#141217', head: '#4d4852', skin: '#a37b66', legs: '#141217', kind: 'lord' },
-};
-function drawSoldier(c, type, walk, act) {
-  if (type === 'wagon') return drawWagon(c, walk);
-  const L = LOOK[type], s = Math.sin(walk), bob = Math.abs(s) * -1.4;
-  c.lineCap = 'round'; c.lineJoin = 'round';
-  c.fillStyle = 'rgba(45,38,20,.35)'; c.beginPath(); c.ellipse(4, 0, 11, 3.6, 0, 0, 7); c.fill();
-  if (type === 'warlord') { c.scale(1.65, 1.65); poly(c, [[-3,-25],[-13,-3 + s],[-5,-1],[2,-20]], '#7c1f24'); }
-  line(c, [[-2,-11],[-2 + s * 4.5,-1]], L.legs, 3.6); line(c, [[2,-11],[2 - s * 4.5,-1]], mix(L.legs, '#000000', .25), 3.6);
-  c.translate(0, bob);
-  if (L.kind === 'bow') { line(c, [[-6,-23],[-3,-11]], '#6a4a2c', 4); line(c, [[-7,-27],[-6,-22]], '#efe6cf', 2); }
-  poly(c, [[-5,-22],[4,-22],[6,-8],[-6.5,-8]], L.body); poly(c, [[-5,-22],[-1.5,-22],[-2.5,-8],[-6.5,-8]], L.dark); line(c, [[-6,-12],[5.6,-12]], '#3a271f', 1.8);
-  c.fillStyle = L.skin; c.beginPath(); c.arc(1, -26, 4.3, 0, 7); c.fill();
-  c.fillStyle = L.head; c.beginPath(); c.arc(.3, -27, 5, 2.7, 6.4); c.fill();
-  if (type === 'archer' || type === 'bow') poly(c, [[-4.8,-28],[-8,-22],[-3,-21.5]], L.head);
-  if (type === 'spear') { c.fillStyle = '#c4c9c9'; c.fillRect(-4.6, -28, 10, 1.8); line(c, [[0,-32],[0,-35]], '#e3a72c', 2.4); }
-  if (type === 'raider') { line(c, [[-3,-30],[-6,-34]], '#cfc5ae', 2.2); line(c, [[4,-30],[7,-34]], '#cfc5ae', 2.2); }
-  if (type === 'guard') { c.fillStyle = '#2a2e31'; c.fillRect(1, -27.5, 4.5, 1.8); }
-  if (type === 'warlord') { line(c, [[-3,-30],[-9,-33],[-9,-39]], '#d8ceb4', 2.6); line(c, [[4,-30],[10,-33],[10,-39]], '#d8ceb4', 2.6); c.fillStyle = '#ff7b3d'; c.fillRect(2, -27, 2.6, 1.5); }
-  const k = act ? 1 : 0;
-  if (L.kind === 'bow') {
-    c.strokeStyle = '#5b3a20'; c.lineWidth = 2; c.beginPath(); c.arc(6, -18, 9.5, -1.25, 1.25); c.stroke();
-    line(c, [[9,-27],[k ? 2 : 9,-18],[9,-9]], '#efe6cf', .8); line(c, [[0,-19],[k ? 3 : 8,-18]], L.body, 3.2); if (k) line(c, [[2,-18],[18,-18]], '#efe6cf', 1.2);
-  }
-  if (L.kind === 'spear') {
-    c.save(); c.translate(3 + k * 7, -16); c.rotate(k ? .08 : -1.05); line(c, [[-12,0],[21,0]], '#6b4a2b', 2); poly(c, [[20,-2.6],[28,0],[20,2.6]], '#dfe5e4'); c.restore();
-    c.fillStyle = '#6d5a3b'; c.beginPath(); c.arc(-1, -14, 7.6, 0, 7); c.fill(); c.fillStyle = '#efb73a'; c.beginPath(); c.arc(-1, -14, 6.2, 0, 7); c.fill(); c.fillStyle = '#5f5a50'; c.beginPath(); c.arc(-1, -14, 2, 0, 7); c.fill();
-  }
-  if (L.kind === 'axe') { c.save(); c.translate(5, -17); c.rotate(k ? .5 : -.7); line(c, [[-3,0],[14,0]], '#6b4a2b', 2.2); poly(c, [[9,-1],[10,-7],[16,-6],[15,0]], '#c3cbcc'); c.restore(); }
-  if (L.kind === 'shield' || L.kind === 'lord') { c.save(); c.translate(5, -17); c.rotate(k ? .35 : -.9); line(c, [[0,0],[L.kind === 'lord' ? 22 : 16,0]], '#d5dddd', L.kind === 'lord' ? 4 : 2.6); line(c, [[2,-3],[2,3]], '#6b4a2b', 2); c.restore(); }
-  if (L.kind === 'shield') { poly(c, [[-5,-22],[6,-22],[6,-12],[.5,-5],[-5,-12]], '#8fa099'); poly(c, [[-5,-22],[.5,-22],[.5,-5],[-5,-12]], '#a9b9ad'); line(c, [[-2,-18],[3,-15],[-1,-11]], '#2f3737', 1.8); }
-}
-function drawWagon(c, walk) {
-  c.fillStyle = 'rgba(45,38,20,.4)'; c.beginPath(); c.ellipse(6, 2, 42, 12, 0, 0, 7); c.fill();
-  const wheel = (x, y) => { c.save(); c.translate(x, y); c.rotate(walk * .35); c.fillStyle = '#17151a'; c.beginPath(); c.arc(0, 0, 11, 0, 7); c.fill(); c.strokeStyle = '#6a5340'; c.lineWidth = 3; c.beginPath(); c.arc(0, 0, 9, 0, 7); c.moveTo(-9, 0); c.lineTo(9, 0); c.moveTo(0, -9); c.lineTo(0, 9); c.stroke(); c.restore(); };
-  wheel(-16, -5);
-  poly(c, [[-26,-52],[8,-46],[8,-3],[-24,-12]], '#26242b'); poly(c, [[8,-46],[31,-56],[29,-14],[8,-3]], '#17161b'); poly(c, [[-26,-52],[-2,-62],[31,-56],[8,-46]], '#403d47');
-  line(c, [[-25,-38],[8,-31],[30,-42]], '#4d4953', 2.4); line(c, [[-25,-22],[8,-15],[29,-26]], '#4d4953', 2.4);
-  poly(c, [[15,-42],[25,-46.5],[24.5,-32],[15,-27]], '#e08a43'); line(c, [[20,-44],[20,-29]], '#17161b', 1.6);
-  poly(c, [[31,-24],[46,-20],[30,-15]], '#8b8d90'); wheel(18, -1);
-}
-// Escudos de las escuadras (también se usan en la interfaz).
-function drawCrest(c, type, R) {
-  const heater = (f, edge) => { c.beginPath(); c.moveTo(-R * .84, -R * .92); c.quadraticCurveTo(0, -R * 1.06, R * .84, -R * .92); c.lineTo(R * .84, -R * .05); c.quadraticCurveTo(R * .7, R * .72, 0, R * 1.08); c.quadraticCurveTo(-R * .7, R * .72, -R * .84, -R * .05); c.closePath(); c.fillStyle = f; c.fill(); c.save(); c.clip(); edge(); c.restore(); };
-  if (type === 'spear') {
-    c.fillStyle = '#6f6a5c'; c.beginPath(); c.arc(0, 0, R, 0, 7); c.fill(); c.fillStyle = '#efb02e'; c.beginPath(); c.arc(0, 0, R * .84, 0, 7); c.fill();
-    c.save(); c.beginPath(); c.arc(0, 0, R * .84, 0, 7); c.clip(); c.fillStyle = 'rgba(150,90,10,.28)'; c.fillRect(0, -R, R, 2 * R); c.restore();
-    for (let i = 0; i < 6; i++) line(c, [[Math.cos(i * 1.047) * R * .3, Math.sin(i * 1.047) * R * .3], [Math.cos(i * 1.047) * R * .8, Math.sin(i * 1.047) * R * .8]], '#a06d18', R * .06);
-    c.fillStyle = '#3c3731'; c.beginPath(); c.arc(0, 0, R * .24, 0, 7); c.fill(); c.fillStyle = '#d5cdb8'; c.beginPath(); c.arc(0, 0, R * .1, 0, 7); c.fill();
-  } else if (type === 'archer') {
-    heater('#3a1512', () => {}); c.save(); c.scale(.87, .87); heater('#d23a25', () => { poly(c, [[-R, -R * .75], [-R * .55, -R * 1.1], [R, R * .3], [R * .5, R * .75]], '#271715'); c.fillStyle = 'rgba(60,0,0,.22)'; c.fillRect(0, -R * 1.1, R, 3 * R); }); c.restore();
-  } else {
-    heater('#4b5450', () => {}); c.save(); c.scale(.87, .87);
-    heater(type === 'warlord' ? '#7c1f24' : type === 'raider' || type === 'wagon' ? '#4b4853' : '#b4c0ac', () => { c.fillStyle = 'rgba(0,0,0,.16)'; c.fillRect(0, -R * 1.1, R, 3 * R); });
-    const m = type === 'raider' || type === 'wagon' || type === 'warlord' ? '#e7ddc4' : '#2c3432', w = R * .14; c.lineCap = 'round';
-    if (type === 'raider') { line(c, [[-R*.4,-R*.45],[R*.4,R*.4]], m, w); line(c, [[R*.4,-R*.45],[-R*.4,R*.4]], m, w); }
-    if (type === 'guard') { line(c, [[0,-R*.55],[0,R*.55]], m, w); line(c, [[-R*.4,-R*.15],[R*.4,-R*.15]], m, w); }
-    if (type === 'bow') { line(c, [[-R*.35,-R*.4],[R*.3,-R*.1],[-R*.35,R*.4]], m, w); line(c, [[-R*.45,0],[R*.45,0]], m, w); }
-    if (type === 'wagon') { c.strokeStyle = m; c.lineWidth = w; c.beginPath(); c.arc(0, 0, R * .4, 0, 7); c.moveTo(-R*.4, 0); c.lineTo(R*.4, 0); c.moveTo(0, -R*.4); c.lineTo(0, R*.4); c.stroke(); }
-    if (type === 'warlord') line(c, [[-R*.45,R*.25],[-R*.45,-R*.35],[-R*.15,0],[0,-R*.45],[R*.15,0],[R*.45,-R*.35],[R*.45,R*.25],[-R*.45,R*.25]], m, w);
-    c.restore();
-  }
 }

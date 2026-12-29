@@ -85,41 +85,43 @@ const onHill = u => inPoly(MAP.hill, u.x, u.y);
 const FIELD = { camp: Nav.field(Nav.near(MAP.camp.x + 55, MAP.camp.y - 35)), hill: Nav.field(Nav.near(MAP.hillPost.x, MAP.hillPost.y)) };
 
 class Game {
-  constructor(save, emit = () => {}) {
-    this.emit = emit;
+  constructor({ me = 'japon', foe = 'europa', level = 'normal', save } = {}, emit = () => {}) {
+    this.emit = emit; this.level = level; this.factions = [me, foe];
+    this.stats = this.factions.map((f, i) => Object.fromEntries(Object.keys(ROLES).map(r => [r, statsOf(f, r, i ? LEVELS[level] : undefined)])));
     Object.assign(this, { t: 0, id: 1, wave: 0, phase: 'ready', timer: BREAK, gold: START.gold, camp: 100, kills: 0, lost: 0,
       squads: [], units: [], arrows: [], bodies: [], rains: [], cd: { rain: 0, wall: 0, charge: 0 }, wallT: 0, chargeT: 0 });
     if (save?.squads) Object.assign(this, { wave: save.wave, gold: save.gold, camp: save.camp, kills: save.kills, lost: save.lost, phase: 'break' });
-    for (const [type, x, y, n] of save?.squads || START.squads) this.addSquad(type, x, y, n);
+    for (const [role, x, y, n] of save?.squads || START.squads) this.addSquad(0, role, x, y, n);
     this.muster();
   }
   save() {
     return { wave: this.wave, gold: this.gold, camp: this.camp, kills: this.kills, lost: this.lost,
-      squads: this.squads.filter(s => !s.side).map(s => [s.type, s.x, s.y, s.units.length]) };
+      squads: this.squads.filter(s => !s.side).map(s => [s.role, s.x, s.y, s.units.length]) };
   }
-  addSquad(type, x, y, n = UNITS[type].n, extra) {
-    const d = UNITS[type], p = Nav.near(x, y);
-    const s = { id: this.id++, type, side: d.side, x: p.x, y: p.y, goal: p, field: null, moving: false, units: [], face: d.side ? -1 : 1, ...extra };
+  addSquad(side, role, x, y, n, extra) {
+    const d = this.stats[side][role], p = Nav.near(x, y);
+    n ??= d.n;
+    const s = { id: this.id++, role, d, side, x: p.x, y: p.y, goal: p, field: null, moving: false, units: [], face: side ? -1 : 1, ...extra };
     this.squads.push(s);
     for (let i = 0; i < n; i++) this.addUnit(s);
     return s;
   }
   addUnit(s, at) {
-    const d = UNITS[s.type], i = s.units.length, o = this.slot(s, i), p = at || (Nav.ok(o.x, o.y) ? o : s);
-    const u = { s, d, type: s.type, side: d.side, x: p.x, y: p.y, hp: d.hp, cd: Math.random() * d.cd, face: s.face, walk: 0, hit: 0, swing: 0, look: Math.random() * .3, foe: null, kx: 0, ky: 0, kt: 0 };
+    const d = s.d, i = s.units.length, o = this.slot(s, i), p = at || (Nav.ok(o.x, o.y) ? o : s);
+    const u = { s, d, role: s.role, side: s.side, x: p.x, y: p.y, hp: d.hp, cd: Math.random() * d.cd, face: s.face, walk: 0, hit: 0, swing: 0, look: Math.random() * .3, foe: null, kx: 0, ky: 0, kt: 0 };
     s.units.push(u); this.units.push(u);
   }
   slot(s, i) {
-    if (s.units.length < 2 && UNITS[s.type].n === 1) return { x: s.x, y: s.y };
-    const cols = s.type === 'archer' ? 2 : 3, c = i % cols, r = i / cols | 0;
-    return s.type === 'archer' ? { x: s.x + (c - .5) * 25, y: s.y + (r - 1) * 21 }
-      : { x: s.x + (c - 1) * 23 + (r - .5) * 13, y: s.y + (r - .5) * 21 + (c - 1) * 9 };
+    if (s.d.n === 1) return { x: s.x, y: s.y };
+    const cols = s.d.range ? 2 : 3, c = i % cols, r = i / cols | 0;
+    return s.d.range ? { x: s.x + (c - .5) * 36 + (r % 2) * 12, y: s.y + (r - 1) * 22 }
+      : { x: s.x + (c - 1) * 31 + (r - .5) * 18, y: s.y + (r - .5) * 25 + (c - 1) * 9 };
   }
   // La siguiente oleada ya se ve formada al otro lado del puente.
   muster() {
     [...(WAVES[this.wave] || '')].forEach((k, i) => {
       const low = k.toLowerCase(), c = i / 3 | 0, r = i % 3;
-      this.addSquad(WAVE_KEY[low], 850 + r * 105 + c * 160, 122 + r * 78 - c * 14, undefined,
+      this.addSquad(1, WAVE_KEY[low], 850 + r * 105 + c * 160, 122 + r * 78 - c * 14, undefined,
         { wait: true, delay: i * 2.4, field: k === low ? FIELD.camp : FIELD.hill, flank: k !== low, moving: true });
     });
   }
@@ -140,18 +142,20 @@ class Game {
     });
   }
   get mine() { return this.squads.filter(s => !s.side); }
+  cost(k) { return k === 'heal' ? COST_HEAL : ROLES[k].cost; }
   canBuy(k) {
-    if (this.phase === 'won' || this.phase === 'lost' || this.gold < COST[k]) return false;
-    return k === 'heal' ? this.camp < 100 || this.mine.some(s => s.units.length < UNITS[s.type].n || s.units.some(u => u.hp < u.d.hp)) : this.mine.length < MAX_SQUADS;
+    if (this.phase === 'won' || this.phase === 'lost' || this.gold < this.cost(k)) return false;
+    if (k !== 'heal' && ROLES[k].max && this.mine.some(s => s.role === k)) return false;
+    return k === 'heal' ? this.camp < 100 || this.mine.some(s => s.units.length < s.d.n || s.units.some(u => u.hp < u.d.hp)) : this.mine.length < MAX_SQUADS;
   }
   buy(k) {
     if (!this.canBuy(k)) return null;
-    this.gold -= COST[k]; this.emit('buy');
-    if (k !== 'heal') { const i = this.mine.length; return this.addSquad(k, 190 + i % 3 * 75, 640 + (i % 2) * 65); }
+    this.gold -= this.cost(k); this.emit('buy');
+    if (k !== 'heal') { const i = this.mine.length; return this.addSquad(0, k, 190 + i % 3 * 75, 640 + (i % 2) * 65); }
     this.camp = Math.min(100, this.camp + 20);
     for (const s of this.mine) {
       for (const u of s.units) u.hp = u.d.hp;
-      while (s.units.length < UNITS[s.type].n) this.addUnit(s);
+      while (s.units.length < s.d.n) this.addUnit(s);
     }
     return null;
   }
@@ -166,8 +170,8 @@ class Game {
   hurt(u, dmg, arrow) {
     if (u.dead) return;
     if (u.s.wait) this.startWave();
-    if (arrow) dmg *= u.d.arrow;
-    if (u.type === 'spear' && this.wallT > 0) dmg *= POWERS.wall.taken;
+    if (arrow) dmg *= arrow === 'blast' ? Math.max(.6, u.d.arrow) : u.d.arrow;
+    if (!u.side && MELEE.includes(u.role) && this.wallT > 0) dmg *= POWERS.wall.taken;
     u.hp -= dmg; u.hit = .12;
     if (u.hp <= 0) this.kill(u);
   }
@@ -175,13 +179,13 @@ class Game {
     if (u.dead) return;
     u.dead = true; u.s.units.splice(u.s.units.indexOf(u), 1);
     if (u.side) { this.kills++; this.gold += u.d.gold; } else this.lost++;
-    this.bodies.push({ x: u.x, y: u.y, type: u.type, face: u.face, t: 0, fell });
+    this.bodies.push({ x: u.x, y: u.y, role: u.role, d: u.d, side: u.side, face: u.face, t: 0, fell });
     if (this.bodies.length > 140) this.bodies.shift();
     this.emit(fell ? 'splash' : 'die', u);
   }
-  shoot(from, x, y, dmg, side, h = 24) {
-    const d = Math.hypot(x - from.x, y - from.y);
-    this.arrows.push({ x0: from.x, y0: from.y - h, x, y, t: 0, T: .25 + d / 520, arc: 20 + d * .22, dmg, side });
+  shoot(u, x, y, dmg) {
+    const d = Math.hypot(x - u.x, y - u.y), siege = u.role === 'siege', kind = u.d.bullet, flat = kind === 'ball';
+    this.arrows.push({ x0: u.x + u.face * (siege ? 32 : 22), y0: u.y - (siege ? 36 : 27), x, y, t: 0, T: siege ? .35 + d / 380 : flat ? .08 + d / 1300 : .25 + d / 520, arc: kind === 'pot' ? 60 + d * .3 : siege ? 18 + d * .1 : flat ? 0 : 20 + d * .22, dmg, side: u.side, kind, splash: u.d.splash });
   }
   step(u, to, speed, dt) {
     const dx = to.x - u.x, dy = to.y - u.y, d = Math.hypot(dx, dy);
@@ -247,7 +251,7 @@ class Game {
     const goal = s.side ? null : s.goal, to = goal && Nav.clear(s, goal) ? goal : Nav.next(s.field, s);
     const dx = to.x - s.x, dy = to.y - s.y, d = Math.hypot(dx, dy);
     if (d < 4) { if (goal && Math.hypot(goal.x - s.x, goal.y - s.y) < 6) s.moving = false; else if (s.side) s.moving = s.flank; return; }
-    const k = Math.min(1, UNITS[s.type].speed * dt / d); s.x += dx * k; s.y += dy * k;
+    const k = Math.min(1, s.d.speed * dt / d); s.x += dx * k; s.y += dy * k;
     if (Math.abs(dx) > 3) s.face = dx > 0 ? 1 : -1;
   }
   moveUnit(u, dt) {
@@ -262,7 +266,7 @@ class Game {
     const orders = !s.side && s.moving;
     if ((u.look -= dt) <= 0) { u.look = .25 + Math.random() * .15; u.foe = this.seek(u); }
     const f = u.foe && !u.foe.dead ? u.foe : (u.foe = null);
-    const charge = u.type === 'spear' && this.chargeT > 0, speed = d.speed * (charge ? POWERS.charge.speed : 1);
+    const charge = !u.side && MELEE.includes(u.role) && this.chargeT > 0, speed = d.speed * (charge ? POWERS.charge.speed : 1);
     if (f) {
       const gap = dist(u, f), touch = d.r + f.d.r + 10;
       if (d.range) {
@@ -270,8 +274,8 @@ class Game {
           u.face = f.x > u.x ? 1 : -1;
           if (u.cd <= 0) {
             const h = onHill(u), j = gap * .05;
-            this.shoot(u, f.x + (Math.random() - .5) * j, f.y + (Math.random() - .5) * j, d.dmg * (h ? HILL.dmg : 1), u.side);
-            u.cd = d.cd * (.85 + Math.random() * .3); u.swing = .3; this.emit('bow', u);
+            this.shoot(u, f.x + (Math.random() - .5) * j, f.y + (Math.random() - .5) * j, d.dmg * (h ? HILL.dmg : 1));
+            u.cd = d.cd * (.85 + Math.random() * .3); u.swing = .3; this.emit(d.splash ? 'cannon' : d.bullet === 'ball' ? 'gun' : 'bow', u);
           }
           return;
         }
@@ -288,7 +292,7 @@ class Game {
         if (!orders) return;
       } else if (!orders) { this.step(u, f, speed, dt); return; }
     } else if (u.side && dist(u, MAP.camp) < 95) {
-      if (u.cd <= 0) { u.cd = d.cd; u.swing = .25; this.camp -= d.camp || .7; this.emit('camp', u); }
+      if (u.cd <= 0) { u.cd = d.cd; u.swing = .25; this.camp -= d.camp; this.emit('camp', u); }
       return;
     }
     const o = this.slot(s, s.units.indexOf(u));
@@ -318,7 +322,7 @@ class Game {
       while (r.left > 0 && (p.arrows - r.left) / p.arrows * p.time < r.t) {
         r.left--; const a = Math.random() * 6.28, q = Math.sqrt(Math.random()) * p.r;
         const x = r.x + Math.cos(a) * q, y = r.y + Math.sin(a) * q * .72;
-        this.arrows.push({ x0: x - 190, y0: y - 420, x, y, t: 0, T: .55, arc: 0, dmg: p.dmg, side: 0, big: true });
+        this.arrows.push({ x0: x - 190, y0: y - 420, x, y, t: 0, T: .55, arc: 0, dmg: p.dmg, side: 0, big: true, kind: 'arrow' });
       }
     }
     this.rains = this.rains.filter(r => r.t < POWERS.rain.time + .6);
@@ -326,10 +330,14 @@ class Game {
       a.t += dt;
       if (a.t < a.T || a.done) continue;
       a.done = true;
+      if (a.splash) {
+        for (const u of this.units) if (u.side !== a.side && !u.dead && dist(u, a) < a.splash + u.d.r * .5) this.hurt(u, a.dmg * (1 - .5 * dist(u, a) / (a.splash + u.d.r)), 'blast');
+        this.emit(a.kind === 'pot' ? 'fire' : 'boom', a); continue;
+      }
       let best = null, bd = a.big ? 30 : 20;
       for (const u of this.units) if (u.side !== a.side && !u.dead) { const d = dist(u, a) - (u.d.r > 12 ? u.d.r : 0); if (d < bd) { bd = d; best = u; } }
       if (best) this.hurt(best, a.dmg, true);
-      a.stuck = !best && Nav.land(a.x, a.y);
+      a.stuck = !best && a.kind === 'arrow' && Nav.land(a.x, a.y);
     }
     this.arrows = this.arrows.filter(a => !a.done || (a.stuck && a.t < a.T + 5));
   }
