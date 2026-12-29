@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 export const PAINT = {
-  hull: '#7d848c', deck: '#6c6f73', deckDark: '#54585d', block: '#8d9298', light: '#a9afb4', mast: '#59616a', keel: '#7a3228',
+  hull: '#626a74', deck: '#5b5d61', deckDark: '#44484e', block: '#6b737d', light: '#878f98', mast: '#474f59', keel: '#7a3228',
   dark: '#262d36', white: '#eef2f4', yellow: '#d6bb1e', red: '#c03a28', orange: '#d8661f', glass: '#16222f',
   stripe: '#c9dcf0',
 };
@@ -12,7 +12,7 @@ export interface Decal { at: THREE.Vector3; right: THREE.Vector3; up: THREE.Vect
 export interface Section { x: number; deck: number; knuckle: number; water: number; y: number }
 export type Vec3 = [number, number, number];
 
-const TILE = 14; // metres covered by one repeat of the panel texture
+const TILE = 26; // metres covered by one repeat of the panel texture
 
 /**
  * Small hard-surface modelling kit. Every call adds painted geometry in ship space
@@ -95,6 +95,27 @@ export class Kit {
     this.cylinder(at, r, height, PAINT.mast, r * 0.35, 5);
     this.box([at[0], at[1] + height * 0.62, at[2]], [r, r, r * 9], PAINT.mast);
     return this.box([at[0], at[1] + height * 0.8, at[2]], [r, r, r * 6], PAINT.mast);
+  }
+
+  /** Guard rail along a deck edge, from (x0, z0) to (x1, z1). */
+  railing(x0: number, z0: number, x1: number, z1: number, y: number): this {
+    const l = Math.hypot(x1 - x0, z1 - z0), a = -Math.atan2(z1 - z0, x1 - x0), n = Math.max(2, Math.round(l / 3.2));
+    for (const h of [0.6, 1.15]) this.box([(x0 + x1) / 2, y + h, (z0 + z1) / 2], [l, 0.09, 0.09], PAINT.light, 0, [0, a, 0]);
+    for (let i = 0; i <= n; i++) this.box([x0 + ((x1 - x0) * i) / n, y, z0 + ((z1 - z0) * i) / n], [0.1, 1.2, 0.1], PAINT.light);
+    return this;
+  }
+
+  /** Mushroom platform: a narrow stem under a wide sensor deck. */
+  platform(at: Vec3, r: number, stem: number, color = PAINT.block): this {
+    this.cylinder(at, r * 0.42, stem, PAINT.dark, r * 0.5, 8);
+    this.cylinder([at[0], at[1] + stem, at[2]], r * 0.7, 0.7, color, r, 10);
+    return this.cylinder([at[0], at[1] + stem + 0.7, at[2]], r, 0.35, PAINT.light, r, 10);
+  }
+
+  /** Row of dark ports along both flanks. */
+  ports(x0: number, x1: number, y: number, z: number, n: number, w = 1.1, h = 0.55): this {
+    for (let i = 0; i < n; i++) for (const s of [1, -1]) this.box([x0 + ((x1 - x0) * i) / Math.max(1, n - 1), y, s * z], [w, h, 0.25], PAINT.glass);
+    return this;
   }
 
   /** Chamfered landing pad with a painted safety rim. */

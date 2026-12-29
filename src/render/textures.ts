@@ -13,29 +13,27 @@ export function platingMaps(): PlatingMaps {
   const S = 512, ctx = canvas(S, S), relief = canvas(S, S);
   let seed = 99;
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  ctx.fillStyle = '#dcdcdc'; ctx.fillRect(0, 0, S, S);
+  ctx.fillStyle = '#e4e4e4'; ctx.fillRect(0, 0, S, S);
   const split = (x: number, y: number, w: number, h: number, depth: number) => {
-    if (depth && (w > 90 || h > 90)) {
+    if (depth && (w > 120 || h > 120)) {
       const k = Math.round((0.3 + rnd() * 0.4) * 8) / 8;
       if (w > h) { split(x, y, w * k, h, depth - 1); split(x + w * k, y, w * (1 - k), h, depth - 1); }
       else { split(x, y, w, h * k, depth - 1); split(x, y + h * k, w, h * (1 - k), depth - 1); }
       return;
     }
-    const v = 196 + rnd() * 52;
+    const v = 218 + rnd() * 22;
     ctx.fillStyle = `rgb(${v},${v},${v})`; ctx.fillRect(x, y, w, h);
-    ctx.strokeStyle = 'rgba(40,46,54,.55)'; ctx.lineWidth = 2; ctx.strokeRect(x, y, w, h);
-    ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 1; ctx.strokeRect(x + 2, y + 2, w - 2, h - 2);
-    const raised = 120 + rnd() * 60;
+    ctx.strokeStyle = 'rgba(40,46,54,.38)'; ctx.lineWidth = 1.5; ctx.strokeRect(x, y, w, h);
+    ctx.strokeStyle = 'rgba(255,255,255,.22)'; ctx.lineWidth = 1; ctx.strokeRect(x + 2, y + 2, w - 2, h - 2);
+    const raised = 142 + rnd() * 14;
     relief.fillStyle = `rgb(${raised},${raised},${raised})`; relief.fillRect(x, y, w, h);
-    relief.strokeStyle = '#303030'; relief.lineWidth = 3; relief.strokeRect(x, y, w, h);
-    if (rnd() < 0.3) {
-      ctx.fillStyle = 'rgba(30,36,44,.4)'; ctx.fillRect(x + w * 0.3, y + h * 0.35, w * 0.25, h * 0.2);
+    relief.strokeStyle = '#5c5c5c'; relief.lineWidth = 2; relief.strokeRect(x, y, w, h);
+    if (rnd() < 0.22) {
+      ctx.fillStyle = 'rgba(30,36,44,.28)'; ctx.fillRect(x + w * 0.3, y + h * 0.35, w * 0.25, h * 0.2);
       relief.fillStyle = '#e8e8e8'; relief.fillRect(x + w * 0.3, y + h * 0.35, w * 0.25, h * 0.2);
     }
-    relief.fillStyle = '#c8c8c8';
-    for (let i = 8; i < w - 4; i += 12) { relief.fillRect(x + i, y + 6, 2, 2); relief.fillRect(x + i, y + h - 8, 2, 2); }
   };
-  split(0, 0, S, S, 6);
+  split(0, 0, S, S, 5);
   for (let i = 0; i < 140; i++) {
     const x = rnd() * S, y = rnd() * S, l = 20 + rnd() * 90;
     const g = ctx.createLinearGradient(0, y, 0, y + l);

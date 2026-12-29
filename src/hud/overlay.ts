@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import type { Unit } from '../sim/types';
+import { RULES, World } from '../sim/world';
+import { t } from '../i18n';
 import type { CameraRig } from '../render/cameraRig';
 import type { Vessels } from '../render/vessels';
 import { TEAM_COLOR } from '../render/vessels';
@@ -16,6 +18,8 @@ export class Overlay {
   private v = new THREE.Vector3();
   box: { x0: number; y0: number; x1: number; y1: number } | null = null;
   hover: Unit | null = null;
+  /** Mouse position, to preview area orders. */
+  pointer: { x: number; y: number } | null = null;
 
   constructor(private canvas: HTMLCanvasElement, private rig: CameraRig, private vessels: Vessels) {
     this.ctx = canvas.getContext('2d')!;
@@ -92,7 +96,17 @@ export class Overlay {
 
   private zones(game: Game, time: number): void {
     const { world } = game;
-    for (const p of [...world.points, world.sector]) {
+    const goal = world.setup.goal;
+    if (goal.kind === 'escort') {
+      this.ring(goal.x, goal.z, goal.r, 'rgba(150,240,190,.95)', 1.8, 0, 1, [10, 6]);
+      this.ticks(goal.x, goal.z, goal.r, 'rgba(150,240,190,.95)');
+      const [x, y, front] = this.project(goal.x, 0, goal.z);
+      if (front) { this.ctx.font = '500 13px Barlow, sans-serif'; this.ctx.textAlign = 'center'; this.ctx.fillStyle = '#a8f0c4'; this.ctx.fillText(t('Convoy'), x, y); }
+    }
+    for (const s of world.scans) if (s.team === PLAYER) this.ring(s.x, s.z, s.r, `rgba(143,216,255,${Math.min(0.7, s.left / 4)})`, 1.2, 0, 1, [2, 5]);
+    // Impact points of missile strikes, yours and theirs.
+    for (const p of world.projectiles) if (p.splash) this.ring(p.tx, p.tz, 9, p.team === PLAYER ? 'rgba(255,200,140,.8)' : 'rgba(255,80,60,.95)', 1.4);
+    for (const p of goal.kind === 'sector' ? [...world.points, world.sector] : world.points) {
       const sector = p === world.sector;
       const color = p.owner === -1 ? 'rgba(234,244,255,.6)' : p.owner === PLAYER ? 'rgba(143,196,255,.95)' : 'rgba(255,90,70,.95)';
       this.ring(p.x, p.z, p.r, color, sector ? 1.6 : 1.2, 0, 1, sector ? [10, 6] : [5, 5]);
@@ -104,7 +118,7 @@ export class Overlay {
       const c = this.ctx;
       c.font = `500 ${sector ? 13 : 12}px Barlow, sans-serif`;
       c.textAlign = 'center';
-      const label = p.contested && Math.sin(time * 8) > 0 ? 'Contested' : p.name;
+      const label = p.contested && Math.sin(time * 8) > 0 ? t('Contested') : t(p.name);
       c.fillStyle = 'rgba(8,22,44,.5)'; c.fillText(label, x + 1, y + 1);
       c.fillStyle = color; c.fillText(label, x, y);
     }
@@ -144,6 +158,12 @@ export class Overlay {
     const size = (base ? 17 : u.type === 'carrier' ? 16 : 12) * scale;
     const y = py - 10 * scale - (base ? 8 : 0);
     strokeGlyph(c, UNIT_GLYPH[u.type], px, y, size, color, 1.7);
+    const rank = World.rank(u);
+    if (rank) {
+      c.strokeStyle = '#ffd76a'; c.lineWidth = 1.6; c.beginPath();
+      for (let i = 0; i < rank; i++) { const ry = y + 3 - i * 4; c.moveTo(px + size * 0.75, ry); c.lineTo(px + size * 0.75 + 4, ry - 3); c.lineTo(px + size * 0.75 + 8, ry); }
+      c.stroke();
+    }
     const hp = u.hp / u.spec.hp;
     if (base || hp < 0.995 || selected || u === this.hover) {
       const w = base ? 84 * scale : Math.max(22, u.spec.length * 0.42) * scale, by = y + size * 0.5 + (base ? 13 : 5);
@@ -174,6 +194,9 @@ export class Overlay {
       const k = p.age / 0.7;
       this.ring(p.x, p.z, 26 * (1 - k * 0.7), p.hostile ? `rgba(255,110,90,${1 - k})` : `rgba(190,225,255,${1 - k})`, 2);
     }
+    // Area of the support call waiting for a target.
+    const support = game.pending && game.pending in RULES.support ? RULES.support[game.pending as 'strike'] : null, m = this.pointer;
+    if (support && m) { const g = this.rig.ground(m.x, m.y, this.w, this.h); if (g) this.ring(g.x, g.z, support.radius, 'rgba(255,230,160,.9)', 1.6, 0, 1, [6, 4]); }
     if (this.box) {
       const b = this.box;
       c.fillStyle = 'rgba(110,170,240,.14)'; c.strokeStyle = 'rgba(214,234,255,.9)'; c.lineWidth = 1;

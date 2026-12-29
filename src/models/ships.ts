@@ -53,81 +53,101 @@ function patrol(accent: string): Model {
 function railgun(accent: string): Model {
   const k = new Kit(accent, 23);
   k.loft([
-    { x: -31, deck: 6.4, knuckle: 6.2, water: 5.4, y: 6.2 }, { x: -10, deck: 6.9, knuckle: 6.6, water: 5.6, y: 6.2 },
-    { x: 8, deck: 6.8, knuckle: 6.2, water: 5, y: 6 }, { x: 22, deck: 5, knuckle: 3.9, water: 2.4, y: 6.4 },
-    { x: 32, deck: 1.6, knuckle: 1, water: 0.3, y: 7.2 },
+    { x: -37, deck: 6.8, knuckle: 6.6, water: 5.4, y: 6.4 }, { x: -10, deck: 7.3, knuckle: 7, water: 5.8, y: 6.4 },
+    { x: 11, deck: 7.1, knuckle: 6.5, water: 5, y: 6.2 }, { x: 26, deck: 5.6, knuckle: 4.4, water: 2.6, y: 6.6 },
+    { x: 38, deck: 2.6, knuckle: 1.7, water: 0.4, y: 7.3 },
   ], -2, PAINT.hull, PAINT.deck, 5);
-  // Raised aft deck with landing pads.
-  k.box([-20.5, 6.2, 0], [20, 2.2, 12.2], PAINT.hull, 0.04);
-  for (const [x, z] of [[-27, -3], [-27, 3.2], [-20, -3], [-20, 3.2]]) k.pad([x, 8.2, z], 3);
-  // Stepped citadel.
-  k.box([-6.5, 6.1, 0], [16, 4.4, 11.4], PAINT.block, 0.1).box([-7, 10.5, 0], [11.5, 3, 8.4], PAINT.light, 0.14);
-  k.box([-7, 13.5, 0], [7, 2.6, 5.4], PAINT.block, 0.16).box([-2.3, 11.2, 0], [1.2, 0.9, 7.4], PAINT.glass);
-  k.box([-7.5, 16, 0], [4.4, 3, 3.6], PAINT.dark, 0.1);
-  k.radome([-7.5, 18.6, 0], 2.7, 0.8);
-  for (const [x, y, z] of [[-11.6, 10.5, 4.2], [-11.6, 10.5, -4.2], [-2.6, 13.3, 2.6], [-3, 10.5, -4.4]]) k.radome([x, y, z], 1.15, 1);
-  k.mast([-29, 8.4, 0], 9).mast([-14.5, 8.4, -5], 11).mast([-15, 8.4, 5], 7, 0.25).mast([-4.4, 15.8, -1.8], 6, 0.22);
-  k.box([-13.8, 8.4, 0], [2.4, 4, 4], PAINT.dark, 0.15);
-  // Gun ring, chequered rail and bow markings.
-  k.cylinder([8.5, 6, 0], 5.6, 0.7, PAINT.yellow, 5.6, 24).cylinder([8.5, 6.2, 0], 5.2, 0.7, PAINT.deckDark, 5.2, 24);
-  k.greebles(16, 26, -3.4, 3.4, 6.4, 16, 1).greebles(-30, -12, -5.8, 5.8, 8.4, 12, 1).greebles(0.5, 3, -5, 5, 6.1, 10, 1.4);
-  k.radome([26.5, 6.8, 1.4], 0.8, 0.4);
-  k.box([27, 6.8, 0], [1.2, 0.7, 5.4], PAINT.dark).mark(23, 6.5, 0, 0.8, 9, accent).mark(-31 + 0.7, 8.4, 0, 0.8, 11, accent);
-  for (const z of [6.3, -6.3]) lifeboat(k, 3, 2.6, z);
-  k.sideNumbers(-15, 3.8, 6.55, 4.2, 0.06).sideNumbers(16.5, 4.3, 5.45, 2.1, 0.25);
-  k.sideNumbers(-6.5, 8.6, 5.62, 2.6, -0.12);
+  // Raised aft deck with landing pads on outriggers.
+  k.box([-28.5, 6.4, 0], [16.5, 1.9, 12.6], PAINT.hull, 0.03);
+  for (const [x, z] of [[-33, -4], [-33, 4], [-25.8, -4.4], [-25.8, 4.4]]) k.pad([x, 8.2, z], 3.1);
+  k.railing(-36.6, -6.3, -36.6, 6.3, 8.3).greebles(-30.5, -28.5, -5.4, 5.4, 8.3, 9, 1.1);
+  // Citadel: battered walls, bridge wings, mushroom sensor decks and the great radome.
+  k.box([-12, 6.3, 0], [18, 4.2, 12.4], PAINT.block, [0.08, 0.1]).box([-12.4, 10.5, 0], [13.5, 2.6, 9.6], PAINT.hull, [0.08, 0.12]);
+  k.box([-12.6, 13.1, 0], [10.4, 0.6, 11.6], PAINT.light).box([-12.6, 13.7, 0], [8.4, 2.6, 6.8], PAINT.block, 0.12);
+  k.box([-6.9, 11.4, 0], [0.8, 0.8, 7.6], PAINT.glass).box([-8.6, 14.6, 0], [0.6, 0.8, 5.4], PAINT.glass);
+  k.box([-13, 16.3, 0], [5.4, 3.4, 4.6], PAINT.dark, 0.08).box([-13, 19.7, 0], [6.4, 0.6, 5.6], PAINT.block).box([-13, 20.3, 0], [3.6, 2, 3.6], PAINT.dark, 0.1);
+  k.radome([-13, 21.8, 0], 3.1, 0.6);
+  k.platform([-18.6, 10.5, -4.6], 2, 3.4).platform([-6.6, 13.1, 4.2], 1.7, 2.4).platform([-18.4, 10.5, 4.6], 1.8, 2.2);
+  for (const [x, y, z] of [[-18.6, 14.9, -4.6], [-6.6, 16.2, 4.2], [-18.4, 13.7, 4.6], [-8, 13.6, -4.4]]) k.radome([x, y, z], 1.15, 0.4);
+  k.mast([-35, 8.3, -1], 9, 0.4).mast([-21, 8.3, 0], 13, 0.4).mast([-16, 16.3, -2.6], 9, 0.25).mast([-3.8, 10.4, -4.6], 5, 0.2);
+  for (const s of [1, -1]) {
+    // Splinter walls that flank the gun and carry the number.
+    k.box([-0.4, 6.2, s * 6], [7.5, 3.5, 0.9], PAINT.hull, [0.16, 0]);
+    k.box([-12, 3.2, s * 7], [9, 2.2, 0.8], PAINT.hull, [0.05, 0]).box([18, 3.6, s * 6.1], [4.4, 1.7, 0.7], PAINT.dark);
+    k.railing(3.6, s * 6.9, 25, s * 5.6, 6.3).railing(25, s * 5.6, 37, s * 2.8, 6.8);
+    lifeboat(k, 6.5, 2.7, s * 6.7);
+  }
+  k.ports(-33, -20, 4.6, 6.86, 7).ports(12.5, 15.5, 4.5, 6.35, 2);
+  // Gun ring, bow fittings and team bands.
+  k.cylinder([4.5, 6.2, 0], 6, 0.55, PAINT.yellow, 6, 28).cylinder([4.5, 6.35, 0], 5.6, 0.55, PAINT.deckDark, 5.6, 28);
+  k.greebles(27, 33, -3.2, 3.2, 6.9, 12, 0.9).greebles(12, 25, 3.6, 5, 6.4, 8, 0.8).greebles(12, 25, -5, -3.6, 6.4, 8, 0.8);
+  k.radome([32.8, 7, 1.6], 0.85, 0.4).radome([15, 6.3, -5.4], 0.9, 0.5);
+  k.box([35.4, 7.1, 0], [1.2, 0.8, 4.4], PAINT.dark).mark(28.6, 6.75, 0, 0.7, 8.6, accent).mark(-20.9, 6.45, 0, 0.7, 13.6, accent);
+  k.sideNumbers(-19.5, 3.4, 7.15, 4.4, 0.06).sideNumbers(23.5, 4.8, 5.75, 2, 0.25).sideNumbers(-0.4, 8, 6.45, 2.5);
 
+  // The weapon: breech house, twin-rail barrel half the ship long, chevron-banded capacitors at the muzzle.
   const g = new Kit(accent, 5);
-  g.cylinder([0, 0, 0], 4, 1.1, PAINT.dark, 3.6, 16).box([-1.4, 1, 0], [8, 3.4, 4.8], PAINT.block, 0.16);
-  g.box([-3.6, 1.6, 2.6], [3, 2, 1.2], PAINT.yellow, 0.1).box([-3.6, 1.6, -2.6], [3, 2, 1.2], PAINT.yellow, 0.1);
-  g.box([5, 2, 0], [10, 2.6, 3.2], PAINT.hull, [0, 0.12]);
-  for (const z of [0.85, -0.85]) g.box([13.5, 2.9, z * 1.3], [17, 1.9, 0.8], PAINT.dark);
-  for (let i = 0; i < 9; i++) g.box([6.8 + i * 1.65, 2.6, 0], [0.9, 2.6, 3.4], i % 2 ? PAINT.stripe : '#24406a', 0, [0, 0, -0.25]);
-  g.box([22.4, 2.5, 0], [1.6, 2.8, 3.6], PAINT.light);
+  g.cylinder([0, 0, 0], 4.2, 1, PAINT.dark, 3.8, 18).box([-1.2, 0.9, 0], [8.4, 3, 5], PAINT.block, [0.14, 0.2]);
+  g.box([-3.4, 2.2, 2.4], [2.6, 1.8, 1], PAINT.yellow, 0.1).box([-3.4, 2.2, -2.4], [2.6, 1.8, 1], PAINT.yellow, 0.1);
+  g.box([-1, 3.9, 0], [4.4, 0.8, 2.2], PAINT.dark, 0.2).box([6.4, 1.7, 0], [9, 2.2, 2.9], PAINT.hull, [0, 0.14]);
+  for (const s of [1, -1]) g.box([18.5, 2.1, s * 0.85], [24, 1.7, 0.6], PAINT.dark).tube([12, 1.7, s * 1.5], 0.24, 13, PAINT.light, 6);
+  g.box([18.5, 1.7, 0], [24, 0.5, 1.9], PAINT.mast);
+  for (let i = 0; i < 10; i++) for (const s of [1, -1])
+    g.box([17.6 + i * 1.25, 1.75, s * 0.75], [0.62, 2.3, 1.7], i % 2 ? '#2a4a78' : PAINT.stripe, 0, [0, s * 0.55, 0]);
+  g.box([30.6, 1.5, 0], [1.5, 2.8, 3.3], PAINT.light, 0.06).box([31.4, 2.2, 0], [0.3, 1.2, 0.9], PAINT.dark);
   return {
-    hull: k.build(), decals: k.decals, height: 26, muzzle: { rail: [30, 9.5, 0] },
-    parts: [{ geometry: g.build(), at: [8.5, 6.9, 0], motion: 'aim', arc: 0.62 },
-      { geometry: dish(4, 1.4), at: [-11, 13.5, 0], motion: 'spin', arc: 0 }],
+    hull: k.build(), decals: k.decals, height: 29, muzzle: { rail: [37, 9.8, 0] },
+    parts: [{ geometry: g.build(), at: [4.5, 6.9, 0], motion: 'aim', arc: 0.62 },
+      { geometry: dish(4.4, 1.6), at: [-17, 13.1, 0], motion: 'spin', arc: 0 }],
   };
 }
 
 function destroyer(accent: string): Model {
   const k = new Kit(accent, 37);
   k.loft([
-    { x: -34, deck: 5, knuckle: 4.9, water: 4.2, y: 5.2 }, { x: -12, deck: 5.5, knuckle: 5.2, water: 4.4, y: 5.2 },
-    { x: 12, deck: 5.3, knuckle: 4.9, water: 4, y: 5.2 }, { x: 26, deck: 4, knuckle: 3, water: 1.7, y: 5.6 },
-    { x: 35, deck: 1.1, knuckle: 0.6, water: 0.2, y: 6.4 },
+    { x: -41, deck: 5.2, knuckle: 5, water: 4.2, y: 5.2 }, { x: -14, deck: 5.7, knuckle: 5.4, water: 4.5, y: 5.2 },
+    { x: 14, deck: 5.5, knuckle: 5, water: 4, y: 5.2 }, { x: 30, deck: 4.2, knuckle: 3.1, water: 1.7, y: 5.6 },
+    { x: 41, deck: 1.8, knuckle: 1, water: 0.3, y: 6.4 },
   ], -2, PAINT.hull, PAINT.deck, 5);
-  // Aft: deck house with side-launched torpedo canisters.
-  k.box([-24, 5.2, 0], [17, 2.8, 6], PAINT.block, 0.06).box([-31.5, 5.2, 0], [3.4, 4.4, 7], PAINT.hull, 0.14);
+  // Aft: deck house with side-launched torpedo canisters and a stern block.
+  k.box([-29, 5.2, 0], [19, 2.6, 6], PAINT.block, 0.05).box([-38.4, 5.2, 0], [4, 4.4, 7.6], PAINT.hull, 0.12).box([-38.4, 9.6, 0], [2.6, 1.6, 4.6], PAINT.dark, 0.15);
   for (const s of [1, -1]) for (let i = 0; i < 4; i++) {
-    k.tube([-28 + i * 2.7, 6.6, s * 3.4], 1.12, 3.6, PAINT.white, 12, [0, Math.PI / 2, 0]);
-    k.tube([-28 + i * 2.7, 6.6, s * 5.15], 0.95, 0.3, PAINT.red, 12, [0, Math.PI / 2, 0]);
+    k.tube([-32.4 + i * 2.8, 6.5, s * 3.5], 1.14, 3.8, PAINT.light, 14, [0, Math.PI / 2, 0]);
+    k.tube([-32.4 + i * 2.8, 6.5, s * 5.42], 1, 0.3, PAINT.red, 14, [0, Math.PI / 2, 0]);
   }
-  k.greebles(-31, -17, -2.6, 2.6, 8, 14, 1.2);
-  // Citadel, phased array and tall masts.
-  k.box([-7.5, 5.2, 0], [15, 3.2, 8.4], PAINT.block, 0.12).box([-6.5, 8.4, 0], [9.5, 2.8, 6], PAINT.light, 0.16);
-  k.box([-2.4, 9, 0], [1.2, 0.8, 5.2], PAINT.glass);
-  k.mast([-14.5, 5.2, -2.6], 19, 0.45).mast([-9.6, 8.4, 2.6], 17, 0.45).mast([-32, 9.6, 2], 7, 0.2);
-  for (const [x, y, z] of [[-13.8, 8.2, 3], [-12.5, 8.2, -3.6], [-3.4, 11.2, 2], [-3.6, 11.2, -2], [-16.6, 5.2, 4.3]]) k.radome([x, y, z], 0.95, 0.7);
-  k.pad([-9.8, 11, -0.4], 2.3);
+  k.greebles(-37, -20.5, -2.4, 2.4, 7.8, 22, 1.2);
+  // Two tall masts, then the citadel with bridge wings and the phased array.
+  k.mast([-17.4, 5.2, -2.8], 21, 0.6).mast([-11.2, 5.2, 2.8], 24, 0.6).mast([-37.6, 11.2, 2], 7, 0.25);
+  k.box([-7, 5.2, 0], [15, 3, 8.8], PAINT.block, 0.1).box([-6, 8.2, 0], [10, 2.4, 6.6], PAINT.hull, 0.12);
+  k.box([-6, 10.6, 0], [8.4, 0.5, 8.6], PAINT.light).box([-6.4, 11.1, 0], [5.4, 1.9, 4.4], PAINT.block, 0.14);
+  k.box([-1.4, 8.8, 0], [0.8, 0.8, 5.6], PAINT.glass);
+  k.platform([-13, 5.2, -3.6], 1.6, 3).platform([-3.4, 10.6, 3.6], 1.3, 1.4);
+  for (const [x, y, z] of [[-13, 9.2, -3.6], [-3.4, 13, 3.6], [-3.6, 11, -3.4], [-19.6, 5.2, 4.4], [-22, 7.8, -2], [-36, 9.6, -3]]) k.radome([x, y, z], 1, 0.5);
+  k.pad([-11.6, 8, 1.2], 2.2);
   // Angled missile racks: the class signature.
-  for (const s of [1, -1]) for (let i = 0; i < 9; i++) {
-    const x = 1.8 + i * 1.45;
-    k.box([x, 5.3, s * 2.5], [1.05, 0.9, 4.2], PAINT.light, 0, [s * 0.28, 0, 0]);
-    k.box([x, 5.05, s * 4.62], [0.85, 0.8, 0.35], PAINT.red, 0, [s * 0.28, 0, 0]);
+  for (const s of [1, -1]) for (let i = 0; i < 11; i++) {
+    const x = 3 + i * 1.42;
+    k.box([x, 5.2, s * 2.6], [1, 0.85, 4.4], i % 2 ? PAINT.light : '#79818a', 0, [s * 0.26, 0, 0]);
+    k.box([x, 4.95, s * 4.82], [0.8, 0.75, 0.35], PAINT.red, 0, [s * 0.26, 0, 0]);
   }
-  k.box([8, 5.2, 0], [15, 1.5, 0.8], PAINT.dark);
-  k.pad([18.2, 5.3, 1.7], 2.1).pad([18.2, 5.3, -1.9], 2.1).pad([22.8, 5.4, 0], 2);
-  k.radome([27, 5.8, 0], 2, 0.8).radome([30.6, 6.1, 1], 0.7, 0.4).radome([25, 5.6, 2.6], 0.6, 0.4);
-  k.box([31, 6.1, -0.4], [2, 1.2, 1.4], PAINT.block, 0.1).greebles(15, 25, -3, 3, 5.4, 10, 0.8);
-  k.mark(15.6, 5.35, 0, 0.7, 10, accent).mark(-15.6, 5.25, 0, 0.7, 10.6, accent);
-  for (const z of [5.1, -5.1]) lifeboat(k, -2, 2.4, z);
-  k.sideNumbers(8, 3.1, 5.1, 3.7, 0.1).sideNumbers(-31.6, 7.8, 3.4, 1.9, -0.1).sideNumbers(-9, 7, 4.15, 1.9, -0.12);
-  k.deckNumber(-24, 8.05, 0, 3.4);
+  k.box([10, 5.2, 0], [17, 1.7, 0.9], PAINT.dark);
+  // Foredeck: railed pads, the bow radome and a crane.
+  k.pad([22.4, 5.3, 1.9], 2.2).pad([22.4, 5.3, -2.1], 2.2).pad([27.2, 5.5, 0], 2.1);
+  k.radome([32.6, 5.9, 0], 2.1, 0.9).radome([36.6, 6.3, 1], 0.75, 0.4).radome([30, 5.7, 2.8], 0.65, 0.4);
+  k.box([37, 6.2, -0.6], [2.2, 1.3, 1.6], PAINT.block, 0.1).greebles(19, 30, -3.6, 3.6, 5.5, 12, 0.8);
+  k.cylinder([25, 5.4, 3], 0.3, 2.6, PAINT.yellow, 0.3, 6).box([26.6, 7.6, 3], [4, 0.3, 0.3], PAINT.yellow, 0, [0, 0.4, 0.2]);
+  for (const s of [1, -1]) {
+    lifeboat(k, -2.5, 2.3, s * 5.35);
+    k.box([24, 3.1, s * 4.7], [5.4, 1.5, 0.7], PAINT.dark, 0, [0, s * -0.09, 0]);
+    k.railing(-19, s * 5.5, -14.6, s * 5.6, 5.3).railing(19.4, s * 5, 30, s * 4.1, 5.4).railing(30, s * 4.1, 40.6, s * 1.9, 5.8);
+  }
+  k.ports(-37, -20, 3.9, 5.32, 8).ports(-16, -8, 3.9, 5.6, 4);
+  k.mark(19.8, 5.35, 0, 0.6, 10, accent).mark(-15.6, 5.3, 0, 0.6, 11.2, accent);
+  k.sideNumbers(9.5, 2.9, 5.3, 3.9, 0.1).sideNumbers(-38.4, 7.6, 3.75, 2, -0.1).sideNumbers(-9, 6.8, 4.3, 1.9, -0.12);
+  k.deckNumber(-25, 7.85, 0, 3.4);
   return {
-    hull: k.build(), decals: k.decals, height: 27, muzzle: { missile: [8, 7, 0], gun: [30, 7.6, 0] },
-    parts: [{ geometry: dish(4.4, 4), at: [-6, 11, 0], motion: 'spin', arc: 0 }],
+    hull: k.build(), decals: k.decals, height: 30, muzzle: { missile: [10, 7, 0], gun: [36, 7.6, 0] },
+    parts: [{ geometry: dish(5, 4.6), at: [-6.4, 13, 0], motion: 'spin', arc: 0 }],
   };
 }
 
@@ -161,7 +181,11 @@ function carrier(accent: string): Model {
     k.radome([-34, 10.8, s * 13.6], 1.1, 0.6).radome([38.5, 10.6, s * 12], 1.1, 0.6);
     for (let i = 0; i < 12; i++) k.box([-30 + i * 5, 11.4, s * 13.1], [1.6, 0.9, 1], i % 3 ? PAINT.dark : PAINT.light);
     k.mark(0, 12.6, s * 12.3, 74, 0.35, accent);
+    // Catwalk gallery slung under the deck edge, with its rail.
+    k.box([-4, 10.2, s * 13.6], [56, 0.4, 1.6], PAINT.deckDark).railing(-32, s * 14.3, 24, s * 14.3, 10.5);
+    k.railing(-54, s * 9.6, -44, s * 12.8, 12.6);
   }
+  k.ports(-48, -34, 6.4, 9.35, 6, 1.6, 0.7).ports(30, 35, 6.4, 8.4, 2, 1.6, 0.7);
   // Runway.
   for (const z of [-6.4, -2.6, 1.2, 5]) for (let i = 0; i < 17; i++) k.mark(-32 + i * 4, 12.6, z, 2, 0.22, PAINT.white);
   k.mark(53.6, 12.6, 0, 1.2, 18, PAINT.yellow).mark(-53, 12.6, 0, 1, 17.6, PAINT.yellow);
@@ -169,10 +193,11 @@ function carrier(accent: string): Model {
   for (const x of [22, 25, 28]) k.cylinder([x, 12.6, -10], 1.05, 0.3, PAINT.red, 1.05, 12);
   for (const x of [-9, -6, -3]) k.cylinder([x, 12.6, -10.4], 0.9, 0.3, PAINT.red, 0.9, 12);
   // Island, starboard side.
-  k.box([8, 12.6, 9.6], [15, 4, 5.6], PAINT.block, 0.08).box([7.4, 16.6, 9.6], [10.5, 3.4, 4.8], PAINT.light, 0.08);
-  k.box([12.4, 17.6, 9.6], [0.9, 1, 4.4], PAINT.glass).box([7, 20, 9.6], [8, 3, 4.6], PAINT.block, -0.06);
-  k.box([11, 21, 9.6], [0.6, 0.9, 4.4], PAINT.glass).box([6, 23, 9.6], [4.6, 3, 3], PAINT.dark, 0.1);
-  k.radome([9.6, 23, 8.4], 1.1, 0.5).radome([9.4, 23, 11], 0.9, 0.5).radome([2.4, 20, 9.6], 1.2, 0.6);
+  k.box([8, 12.6, 9.6], [16, 4, 6], PAINT.block, 0.06).box([7.4, 16.6, 9.6], [11, 3, 5.2], PAINT.hull, 0.06);
+  k.box([12.8, 17.4, 9.6], [0.6, 1, 4.6], PAINT.glass).box([7.4, 19.6, 9.6], [11.6, 0.6, 7.4], PAINT.light).box([7, 20.2, 9.6], [8, 2.8, 4.8], PAINT.block, -0.05);
+  k.box([11.2, 21.1, 9.6], [0.5, 0.9, 4.6], PAINT.glass).box([6, 23, 9.6], [4.6, 3.6, 3.4], PAINT.dark, 0.08);
+  k.platform([12, 23, 7.4], 1.5, 1.2).platform([1, 16.6, 11.4], 1.6, 2);
+  k.radome([12, 25.2, 7.4], 1, 0.3).radome([9.6, 23, 11], 0.9, 0.5).radome([1, 19.6, 11.4], 1, 0.3).radome([2.4, 20, 9.6], 1.2, 0.6);
   k.mast([3.4, 23, 10.6], 8, 0.3).mast([-0.6, 16.6, 9.6], 8, 0.25);
   k.pad([-9, 12.6, 9.6], 2.6);
   const plane = aircraft();
@@ -186,7 +211,7 @@ function carrier(accent: string): Model {
   k.sideNumbers(-46, 6.6, 9.45, 3.4, 0.08).sideNumbers(8, 14.6, 12.35, 2.6, -0.06);
   return {
     hull: k.build(), decals: k.decals, height: 34, muzzle: { drone: [52, 14, 0] },
-    parts: [{ geometry: dish(5.4, 5), at: [6, 26, 9.6], motion: 'spin', arc: 0 }],
+    parts: [{ geometry: dish(6.4, 6.4), at: [6, 26.6, 9.6], motion: 'spin', arc: 0 }],
   };
 }
 
@@ -201,6 +226,26 @@ function tender(accent: string): Model {
   k.box([-3.4, 2.6, 1.9], [3, 1.3, 1.6], PAINT.light).box([-3.4, 2.6, -1.9], [3, 1.3, 1.6], PAINT.red);
   k.mast([2, 5.4, 0], 4, 0.16).mark(7, 3.1, 0, 0.7, 4.4, accent);
   return { hull: k.build(), decals: k.decals, height: 10, muzzle: {}, parts: [] };
+}
+
+function freighter(accent: string): Model {
+  const k = new Kit(accent, 83);
+  k.loft([
+    { x: -38, deck: 6.4, knuckle: 6.2, water: 5, y: 5 }, { x: 20, deck: 7, knuckle: 6.8, water: 5.6, y: 5 },
+    { x: 31, deck: 4.6, knuckle: 3.6, water: 2, y: 5.8 }, { x: 38, deck: 1.2, knuckle: 0.8, water: 0.3, y: 6.8 },
+  ], -2, '#4a5a6e', PAINT.deck, 5);
+  k.box([-31, 5, 0], [9, 6, 11], PAINT.white, 0.05).box([-30.4, 11, 0], [6.4, 3, 9.4], PAINT.white, 0.06).box([-27, 12, 0], [0.5, 1, 8.4], PAINT.glass);
+  k.box([-34, 11, 0], [2.6, 5, 3], PAINT.orange, 0.1).mast([-31, 14, 1], 8, 0.3).radome([-29, 14, -2.4], 0.9, 0.5);
+  // Spherical tanks: a silhouette nothing else in the fleet has.
+  for (let i = 0; i < 4; i++) {
+    const x = -18 + i * 12;
+    k.cylinder([x, 5, 0], 5.6, 1.6, PAINT.dark, 5.6, 20);
+    k.add(new THREE.SphereGeometry(5.2, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), PAINT.white, new THREE.Matrix4().makeTranslation(x, 6.4, 0));
+    k.box([x + 6, 5, 0], [0.8, 3.4, 9], PAINT.yellow);
+  }
+  k.tube([0, 11.8, 0], 0.4, 44, PAINT.yellow, 6).railing(-26, 6.4, 20, 6.8, 5.1).railing(-26, -6.4, 20, -6.8, 5.1);
+  k.greebles(27, 33, -2.4, 2.4, 5.9, 8, 0.9).mark(24.6, 5.2, 0, 0.8, 11, accent).sideNumbers(-14, 2.8, 6.75, 3.6, 0.06);
+  return { hull: k.build(), decals: k.decals, height: 20, muzzle: {}, parts: [] };
 }
 
 function motherbase(accent: string): Model {
@@ -281,6 +326,6 @@ export function resourceRig(): THREE.BufferGeometry {
 
 export const droneGeometry = aircraft;
 const BUILDERS: Record<UnitType, (accent: string) => Model> = {
-  patrol, railgun, destroyer, carrier, tender, base: motherbase,
+  patrol, railgun, destroyer, carrier, tender, freighter, base: motherbase,
 };
 export const buildModel = (type: UnitType, accent: string): Model => BUILDERS[type](accent);

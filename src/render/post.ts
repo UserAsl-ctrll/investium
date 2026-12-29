@@ -1,8 +1,7 @@
 import * as THREE from 'three';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
-import { MAP } from '../sim/world';
 import type { Atmosphere } from './atmosphere';
-import { ATMOSPHERE, FULLSCREEN_VERTEX } from './glsl/shared';
+import { ATMOSPHERE, FULLSCREEN_VERTEX, MAX_AREAS } from './glsl/shared';
 
 const HAZES = 3;
 
@@ -20,7 +19,7 @@ const ATMOS_FRAGMENT = /* glsl */`
 varying vec2 vUv;
 ${ATMOSPHERE} ${DEPTH}
 uniform mat4 uCameraWorld; uniform vec3 uEye; uniform float uFocal, uRadius;
-uniform vec3 uFogBanks[${MAP.fog.length}];
+uniform vec3 uFogBanks[${MAX_AREAS}];
 float occlusion(vec3 p, float jitter) {
   vec3 n = normalize(cross(dFdx(p), dFdy(p)));
   float px = min(uFocal * uRadius / -p.z, 60.0), sum = 0.0;
@@ -34,7 +33,7 @@ float occlusion(vec3 p, float jitter) {
 }
 float haze(vec3 p) {
   float low = 0.00022 * exp(-p.y / 30.0), bank = 0.0;
-  for (int i = 0; i < ${MAP.fog.length}; i++) bank = max(bank, 1.0 - smoothstep(0.3, 1.0, distance(p.xz, uFogBanks[i].xy) / uFogBanks[i].z));
+  for (int i = 0; i < ${MAX_AREAS}; i++) bank = max(bank, 1.0 - smoothstep(0.3, 1.0, distance(p.xz, uFogBanks[i].xy) / uFogBanks[i].z));
   float n = cloudNoise(p.xz * 0.0021 + vec2(uTime * 0.0016, p.y * 0.0012));
   return low * (0.6 + n) + bank * smoothstep(0.3, 0.62, n) * 0.013 * exp(-p.y / 24.0);
 }
@@ -182,6 +181,8 @@ export class Post {
   private previous = new THREE.Matrix4();
   private hasPrevious = false;
 
+  get fogBanks(): THREE.Vector3[] { return this.atmosMaterial.uniforms.uFogBanks.value; }
+
   constructor(private renderer: THREE.WebGLRenderer, private atmosphere: Atmosphere) {
     const hdr = { type: THREE.HalfFloatType, depthBuffer: false } as const;
     const depth = new THREE.DepthTexture(4, 4, THREE.UnsignedIntType);
@@ -194,7 +195,7 @@ export class Post {
       new THREE.ShaderMaterial({ vertexShader: FULLSCREEN_VERTEX, fragmentShader, uniforms: { ...shared, ...uniforms }, depthTest: false, depthWrite: false });
     this.atmosMaterial = make(ATMOS_FRAGMENT, {
       ...atmosphere.uniforms, uCameraWorld: { value: new THREE.Matrix4() }, uEye: { value: new THREE.Vector3() },
-      uFocal: { value: 1 }, uRadius: { value: 7 }, uFogBanks: { value: MAP.fog.map((f) => new THREE.Vector3(f.x, f.z, f.r)) },
+      uFocal: { value: 1 }, uRadius: { value: 7 }, uFogBanks: { value: Array.from({ length: MAX_AREAS }, () => new THREE.Vector3(9e4, 9e4, 1)) },
     });
     this.composeMaterial = make(COMPOSE_FRAGMENT, {
       uColor: { value: this.scene.texture }, uAtmos: { value: this.half.texture }, uAtmosOn: { value: 1 }, uHazeStart: { value: 900 },

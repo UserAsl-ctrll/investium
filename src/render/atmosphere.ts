@@ -15,7 +15,7 @@ const PRESETS: Record<Sky, Preset> = {
   },
   dusk: {
     sun: [-0.78, 0.34, -0.5], sunColor: '#ffb27c', sunPower: 3.4, zenith: '#425c98', horizon: '#c99a92',
-    fog: '#6c7398', deep: '#182f57', mid: '#2d4a78', scatter: '#4b8f9d', skyPower: 0.7, clouds: 0.5, exposure: 1.02, lights: 1,
+    fog: '#6c7398', deep: '#182f57', mid: '#2d4a78', scatter: '#4b8f9d', skyPower: 0.7, clouds: 0.5, exposure: 1.24, lights: 1,
   },
 };
 
@@ -29,7 +29,7 @@ export class Atmosphere {
   readonly uniforms: Record<string, THREE.IUniform>;
   exposure = 1;
   lights = 0;
-  private current: Sky = 'day';
+  current: Sky = 'day';
   private blend = 1;
   private from: Record<string, THREE.Color> = {};
   private fromSun = new THREE.Vector3();

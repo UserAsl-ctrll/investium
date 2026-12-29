@@ -58,6 +58,7 @@ public final class GameActivity extends Activity {
         web.setOnLongClickListener(v -> true); // the game handles long presses
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
+        s.setDomStorageEnabled(true); // campaign progress
         s.setMediaPlaybackRequiresUserGesture(false);
         s.setAllowFileAccess(false);
         s.setAllowContentAccess(false);

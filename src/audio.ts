@@ -1,11 +1,16 @@
 import type { SimEvent } from './sim/types';
 
+/** Seconds per eighth note. */
+const STEP = 60 / 84 / 2;
+
 /** Synthesised sound: no audio files to load. Everything is noise and oscillators through short envelopes. */
 export class Sound {
   muted = false;
   private ctx: AudioContext | null = null;
   private out!: GainNode;
   private noise!: AudioBuffer;
+  private nextStep = 0;
+  private step = 0;
   private last: Record<string, number> = {};
 
   /** Browsers only allow audio after a gesture, so call this from a click. */
@@ -26,6 +31,33 @@ export class Sound {
     lfo.frequency.value = 0.11; depth.gain.value = 0.025;
     lfo.connect(depth).connect(g.gain); sea.connect(low).connect(g).connect(this.out);
     sea.start(); lfo.start();
+  }
+
+  /**
+   * Score: a slow pad that is always there, plus a pulse and percussion that come in as fighting grows.
+   * Notes are booked a little ahead of time, so call it every frame.
+   */
+  score(tension: number): void {
+    const c = this.ctx;
+    if (!c || c.state !== 'running') return;
+    if (this.nextStep < c.currentTime) this.nextStep = c.currentTime + 0.05;
+    while (this.nextStep < c.currentTime + 0.25) {
+      const at = this.nextStep, delay = at - c.currentTime, bar = this.step % 32;
+      const root = [55, 43.65, 49, 41.2][Math.floor(this.step / 32) % 4]; // A F G E
+      if (bar === 0) for (const [i, k] of [2, 3, 4, 4.76].entries()) this.pad(root * k, delay, 32 * STEP + 1.5, 0.014 - i * 0.002);
+      if (tension > 0.12 && bar % 4 === 0) this.tone(root * 1.02, root, 0.34, 0.1 + 0.1 * tension, 'triangle', delay);
+      if (tension > 0.3 && [0, 3, 6, 10, 12, 14].includes(bar % 16)) this.tone(root * 2, root * 2, 0.16, 0.035 * tension, 'sawtooth', delay);
+      if (tension > 0.45 && bar % 8 === 4) this.burst(1400, 200, 0.22, 0.12 * tension, delay);
+      this.nextStep += STEP; this.step++;
+    }
+  }
+
+  private pad(freq: number, delay: number, time: number, gain: number): void {
+    const c = this.ctx!, t = c.currentTime + delay, g = c.createGain(), f = c.createBiquadFilter();
+    f.type = 'lowpass'; f.frequency.setValueAtTime(260, t); f.frequency.linearRampToValueAtTime(720, t + time / 2); f.frequency.linearRampToValueAtTime(260, t + time);
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(gain, t + time * 0.3); g.gain.setValueAtTime(gain, t + time * 0.65); g.gain.linearRampToValueAtTime(0.0001, t + time);
+    f.connect(g).connect(this.out);
+    for (const cents of [-6, 6]) { const o = c.createOscillator(); o.type = 'sawtooth'; o.frequency.value = freq; o.detune.value = cents; o.connect(f); o.start(t); o.stop(t + time); }
   }
 
   suspend(off: boolean): void { if (off) void this.ctx?.suspend(); else void this.ctx?.resume(); }

@@ -75,7 +75,7 @@ export class Controls {
   }
 
   private onMove(e: PointerEvent): void {
-    if (e.pointerType === 'mouse') { this.mouse = { x: e.clientX, y: e.clientY }; }
+    if (e.pointerType === 'mouse') { this.mouse = { x: e.clientX, y: e.clientY }; this.overlay.pointer = this.mouse; }
     const p = this.pointers.get(e.pointerId);
     if (!this.enabled) return;
     if (!p) { this.overlay.hover = e.pointerType === 'mouse' && e.target === this.view ? this.overlay.pick(e.clientX, e.clientY, this.game(), 6) : null; return; }

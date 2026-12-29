@@ -1,0 +1,200 @@
+[
+  {
+    "id": "contact",
+    "name": "First contact",
+    "brief": "Three raiders are prowling near our waters. Find them with your sensors and sink them.",
+    "sky": "day",
+    "goal": {"kind": "sink"},
+    "par": 100,
+    "losses": 0,
+    "credits": 300,
+    "hunt": 330,
+    "theatre": {
+      "points": [],
+      "fleets": [
+        {"units": [["destroyer", 560, 0], ["destroyer", 590, 70], ["patrol", 520, -50], ["patrol", 510, 90]]},
+        {"units": [["patrol", 60, 40], ["patrol", 20, -30], ["patrol", -260, 120]]}
+      ]
+    }
+  },
+  {
+    "id": "rigs",
+    "name": "Black gold",
+    "brief": "Capture three resource rigs. They pay for the fleet: build ships at your motherbase and do not let the enemy take them back.",
+    "sky": "day",
+    "goal": {"kind": "rigs", "need": 3},
+    "par": 240,
+    "losses": 2,
+    "credits": 700,
+    "enemyIncome": 0.45,
+    "theatre": {
+      "fleets": [
+        {
+          "base": [820, -130],
+          "units": [["destroyer", 600, 20], ["patrol", 560, -60], ["patrol", 560, 90], ["tender", 700, 40]]
+        },
+        {"base": [-820, 130], "units": [["destroyer", -560, -300], ["patrol", -420, -330], ["patrol", -140, 430]]}
+      ]
+    }
+  },
+  {
+    "id": "convoy",
+    "name": "Lifeline",
+    "brief": "Three supply ships must cross to the far side. At least two have to arrive. Raiders will strike from both flanks.",
+    "sky": "day",
+    "goal": {"kind": "escort", "need": 2, "x": -800, "z": 60, "r": 130},
+    "par": 240,
+    "losses": 3,
+    "credits": 500,
+    "hunt": 9999,
+    "theatre": {
+      "points": [],
+      "shoals": [
+        {"x": 300, "z": -230, "r": 130},
+        {"x": -250, "z": 260, "r": 140},
+        {"x": 520, "z": 330, "r": 120},
+        {"x": -560, "z": -260, "r": 130},
+        {"x": 0, "z": -420, "r": 120},
+        {"x": -820, "z": 380, "r": 120}
+      ],
+      "fleets": [
+        {
+          "units": [
+            ["freighter", 760, -60],
+            ["freighter", 790, 50],
+            ["freighter", 900, -5],
+            ["destroyer", 620, -90],
+            ["destroyer", 620, 90],
+            ["railgun", 690, 0],
+            ["patrol", 540, -20],
+            ["patrol", 560, 60],
+            ["destroyer", 850, -70],
+          ["tender", 850, 60]
+          ]
+        },
+        {"units": [["patrol", 120, -240], ["patrol", 160, -270]]}
+      ]
+    },
+    "waves": [
+      {"at": 25, "units": [["patrol", 60, 420], ["patrol", 20, 440], ["destroyer", 0, 480]]},
+      {
+        "at": 65,
+        "units": [["destroyer", -160, -440], ["destroyer", -220, -460], ["patrol", -140, -400], ["patrol", -100, -430]]
+      },
+      {
+        "at": 110,
+        "units": [["railgun", -560, 350], ["destroyer", -500, 400], ["destroyer", -440, 420], ["patrol", -420, 360]]
+      },
+      {
+        "at": 150,
+        "units": [
+          ["destroyer", -800, -330],
+          ["patrol", -740, -340],
+          ["patrol", -900, 340],
+          ["destroyer", -880, 380]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "watch",
+    "name": "Night watch",
+    "brief": "The enemy wants our motherbase before dawn. Hold for five minutes. Every wave is stronger than the last.",
+    "sky": "dusk",
+    "goal": {"kind": "survive", "seconds": 300},
+    "par": 300,
+    "losses": 7,
+    "credits": 900,
+    "hunt": 9999,
+    "theatre": {
+      "points": [{"name": "East", "x": 560, "z": 400, "r": 75}, {"name": "North", "x": 480, "z": -420, "r": 75}],
+      "fleets": [
+        {
+          "base": [820, -20],
+          "units": [
+            ["destroyer", 600, -60],
+            ["destroyer", 600, 60],
+            ["railgun", 680, 0],
+            ["patrol", 540, -120],
+            ["patrol", 540, 120],
+            ["tender", 720, 70]
+          ]
+        },
+        {"units": []}
+      ]
+    },
+    "waves": [
+      {"at": 20, "units": [["patrol", -100, -60], ["patrol", -120, 40], ["destroyer", -180, 0]]},
+      {"at": 75, "units": [["destroyer", 60, -560], ["destroyer", 20, -600], ["patrol", 90, -540]]},
+      {"at": 130, "units": [["destroyer", 40, 560], ["railgun", 0, 600], ["patrol", 90, 540], ["patrol", 120, 570]]},
+      {
+        "at": 190,
+        "units": [["railgun", -160, -40], ["railgun", -160, 60], ["destroyer", -100, -90], ["destroyer", -100, 110]]
+      },
+      {
+        "at": 240,
+        "units": [["carrier", -260, 0], ["destroyer", -180, -70], ["destroyer", -180, 70], ["patrol", -120, 0]]
+      }
+    ]
+  },
+  {
+    "id": "delta",
+    "name": "Sector Delta",
+    "brief": "Whoever holds Sector Delta controls the strait. Hold it for three minutes in total. Losing your motherbase ends the battle.",
+    "sky": "day",
+    "goal": {"kind": "sector", "seconds": 180},
+    "par": 420,
+    "losses": 8,
+    "credits": 1000,
+    "enemyIncome": 0.85,
+    "theatre": {}
+  },
+  {
+    "id": "raze",
+    "name": "Endgame",
+    "brief": "Their motherbase is exposed, but its guns are not. Break the defences and send it to the bottom.",
+    "sky": "dusk",
+    "goal": {"kind": "raze"},
+    "par": 600,
+    "losses": 12,
+    "credits": 1400,
+    "enemyIncome": 0.75,
+    "theatre": {
+      "fleets": [
+        {
+          "base": [820, -130],
+          "units": [
+            ["carrier", 610, 30],
+            ["railgun", 520, -30],
+            ["railgun", 540, 110],
+            ["destroyer", 455, 25],
+            ["destroyer", 450, 120],
+            ["destroyer", 375, 85],
+            ["patrol", 310, 130],
+            ["patrol", 500, -330],
+            ["destroyer", 570, -350],
+            ["tender", 690, 60],
+            ["tender", 880, 40]
+          ]
+        },
+        {
+          "base": [-820, 130],
+          "units": [
+            ["carrier", -640, 0],
+            ["railgun", -560, 80],
+            ["destroyer", -500, -40],
+            ["destroyer", -500, 40],
+            ["destroyer", -470, 120],
+            ["destroyer", -440, -90],
+            ["railgun", -580, -110],
+            ["patrol", -430, 0],
+            ["patrol", -520, 330],
+            ["tender", -700, -60],
+            ["tender", -880, -40],
+            ["destroyer", -660, 20]
+          ]
+        }
+      ]
+    }
+  }
+]

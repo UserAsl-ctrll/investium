@@ -1,5 +1,6 @@
 export type Team = 0 | 1;
-export type UnitType = 'patrol' | 'railgun' | 'destroyer' | 'carrier' | 'tender' | 'base';
+export type UnitType = 'patrol' | 'railgun' | 'destroyer' | 'carrier' | 'tender' | 'freighter' | 'base';
+export type SupportKind = 'strike' | 'sweep' | 'repair';
 export type WeaponKind = 'gun' | 'rail' | 'missile' | 'drone';
 export type FormationName = 'wedge' | 'box' | 'diamond' | 'echelon';
 export type DifficultyName = 'recruit' | 'officer' | 'admiral';
@@ -37,6 +38,7 @@ export interface Unit {
   seen: boolean; revealed: number;
   /** Drones on deck, and timers of the ones being replaced. */
   drones: number; droneTimers: number[];
+  kills: number;
 }
 
 export interface Projectile {
@@ -45,6 +47,32 @@ export interface Projectile {
   sx: number; sz: number; tx: number; tz: number;
   target: number; owner: number; damage: number; speed: number;
   age: number; flight: number; hp: number; returning: boolean; delay: number;
+  /** Blast radius. Zero hits only the target. */
+  splash: number;
+}
+
+export interface Area { x: number; z: number; r: number }
+/** Everything that makes one battlefield different from another. Units are [class, x, z]. */
+export interface Fleet { base?: [number, number]; units: [UnitType, number, number][] }
+export interface Theatre { sector: Area & { name: string }; points: (Area & { name: string })[]; shoals: Area[]; fog: Area[]; fleets: Fleet[] }
+
+/** What the player must do. A side that loses its motherbase always loses. */
+export type Goal =
+  | { kind: 'sector'; seconds: number }
+  | { kind: 'sink' }
+  | { kind: 'rigs'; need: number }
+  | ({ kind: 'escort'; need: number } & Area)
+  | { kind: 'survive'; seconds: number }
+  | { kind: 'raze' };
+export interface Wave { at: number; units: Fleet['units'] }
+export type Track = 'hull' | 'guns' | 'ordnance' | 'engines' | 'logistics';
+export type Upgrades = Partial<Record<Track, number>>;
+
+export interface Setup {
+  theatre: Theatre; goal: Goal; waves: Wave[];
+  /** How far enemies without a motherbase look for prey. */
+  hunt: number;
+  credits: number; enemyIncome: number; upgrades: Upgrades;
 }
 
 export interface CapturePoint {
@@ -57,6 +85,8 @@ export interface TeamState {
   credits: number; income: number; incomeFactor: number; queue: BuildItem[];
   sectorTime: number; rallyX: number; rallyZ: number; nextNumber: Record<UnitType, number>;
   built: number; lost: number;
+  /** Seconds until each support call is ready. */
+  support: Record<SupportKind, number>;
 }
 
 export type SimEvent =
@@ -67,4 +97,8 @@ export type SimEvent =
   | { kind: 'built'; unit: number; team: Team }
   | { kind: 'captured'; name: string; team: Team }
   | { kind: 'underAttack'; unit: number }
+  | { kind: 'promoted'; unit: number }
+  | { kind: 'support'; type: SupportKind; team: Team; x: number; z: number }
+  | { kind: 'wave' }
+  | { kind: 'arrived'; unit: number }
   | { kind: 'over'; winner: Team };

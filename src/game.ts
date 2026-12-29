@@ -1,10 +1,13 @@
-import type { DifficultyName, FormationName, Team, Unit, UnitType } from './sim/types';
+import type { DifficultyName, FormationName, Setup, SupportKind, Team, Unit, UnitType } from './sim/types';
 import { World } from './sim/world';
 import { orderGroup } from './sim/formation';
 import { dist } from './sim/geometry';
+import type { Mission } from './campaign';
 
 export const PLAYER: Team = 0;
-export type Pending = 'move' | 'attack' | 'patrol' | null;
+export type Pending = 'move' | 'attack' | 'patrol' | SupportKind | null;
+export const SUPPORT: SupportKind[] = ['strike', 'sweep', 'repair'];
+const isSupport = (p: Pending): p is SupportKind => SUPPORT.includes(p as SupportKind);
 
 /** One battle from the player's side: selection, squads and the orders that come out of them. */
 export class Game {
@@ -16,14 +19,18 @@ export class Game {
   /** Ground pings shown when an order is given. */
   pings: { x: number; z: number; age: number; hostile: boolean }[] = [];
   onOrder: (hostile: boolean) => void = () => {};
+  onRefused: (why: string) => void = () => {};
+  /** Orders given so far. */
+  orders = 0;
 
-  constructor(readonly difficulty: DifficultyName, seed = Date.now() & 0xffff) {
-    this.world = new World(difficulty, seed);
+  constructor(readonly difficulty: DifficultyName, seed = Date.now() & 0xffff, setup?: Setup, readonly mission?: Mission) {
+    this.world = new World(difficulty, seed, [1], setup);
     const own = this.own().filter((u) => u.type !== 'base');
-    const near = own.filter((u) => u.type !== 'tender' && u.z > -200);
+    const armed = (u: Unit) => u.spec.weapons.length > 0;
+    const near = own.filter((u) => armed(u) && u.z > -200);
     this.squads[0] = near.map((u) => u.id);
-    this.squads[1] = own.filter((u) => u.type !== 'tender' && u.z <= -200).map((u) => u.id);
-    this.squads[2] = own.filter((u) => u.type === 'tender').map((u) => u.id);
+    this.squads[1] = own.filter((u) => armed(u) && u.z <= -200).map((u) => u.id);
+    this.squads[2] = own.filter((u) => !armed(u)).map((u) => u.id);
   }
 
   own(): Unit[] { return [...this.world.units.values()].filter((u) => u.team === PLAYER); }
@@ -52,12 +59,20 @@ export class Game {
   assign(i: number): void { this.squads[i] = this.selected().filter((u) => u.type !== 'base').map((u) => u.id); }
 
   private ping(x: number, z: number, hostile: boolean): void {
+    this.orders++;
     this.pings.push({ x, z, age: 0, hostile });
     this.onOrder(hostile);
   }
 
   /** Context order: attack what is under the cursor, or sail there. */
   orderAt(x: number, z: number, target: Unit | null, append = false, force: Pending = null): void {
+    if (isSupport(force)) {
+      this.pending = null;
+      const r = this.world.callSupport(PLAYER, force, x, z);
+      if (r === 'ok') this.ping(x, z, force === 'strike');
+      else this.onRefused(r === 'credits' ? 'Not enough credits' : 'Not ready yet');
+      return;
+    }
     const units = this.selected();
     const ships = units.filter((u) => u.type !== 'base');
     this.pending = null;

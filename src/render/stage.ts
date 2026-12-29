@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { SimEvent, Unit } from '../sim/types';
+import type { SimEvent, Theatre, Unit } from '../sim/types';
 import type { World } from '../sim/world';
 import { Atmosphere, type Sky } from './atmosphere';
 import { Effects } from './fx';
@@ -89,6 +89,14 @@ export class Stage {
     this.ocean.view.value.set(size.x, size.y, 20, t.refraction ? 1 : 0);
     this.reflectionTarget.setSize(Math.max(4, size.x * k), Math.max(4, size.y * k));
   }
+
+  /** Loads the terrain of a battlefield. */
+  setTheatre({ shoals, fog }: Theatre): void {
+    for (const [slots, areas] of [[this.ocean.shoals, shoals], [this.post.fogBanks, fog]] as const)
+      slots.forEach((v, i) => (areas[i] ? v.set(areas[i].x, areas[i].z, areas[i].r) : v.set(9e4, 9e4, 1)));
+  }
+
+  setSky(sky: Sky): Sky { return this.atmosphere.current === sky ? sky : this.atmosphere.toggle(); }
 
   toggleSky(): Sky { return this.atmosphere.toggle(); }
 

@@ -7,6 +7,7 @@ export const UNIT_GLYPH: Record<UnitType, string> = {
   destroyer: 'M5 5H19V19H5Z',
   carrier: 'M4 9 12 2 20 9M4 15 12 8 20 15M12 14 17 19 12 24 7 19Z',
   tender: 'M12 4 19 12 12 20 5 12Z',
+  freighter: 'M4 7H20V17H4ZM9 7V17M15 7V17',
   base: 'M12 4A8 8 0 1 1 11.99 4Z',
 };
 export const FORMATION_GLYPH: Record<FormationName, string> = {
@@ -18,6 +19,10 @@ export const COMMAND_GLYPH = {
   clear: 'M5 9V5H9M15 5H19V9M19 15V19H15M9 19H5V15',
   patrol: 'M12 3A9 9 0 1 1 11.99 3ZM9.5 17V7H13A3 3 0 0 1 13 13H9.5',
 };
+export const SUPPORT_GLYPH = {
+  strike: 'M12 2V10M8 6 12 2 16 6M5 21 12 13 19 21M12 13V21', sweep: 'M12 21A9 9 0 1 1 21 12M12 12 19 5M12 16A4 4 0 1 1 16 12', repair: 'M9 3H15V9H21V15H15V21H9V15H3V9H9Z',
+};
+export const STAR = 'M12 3 14.8 9.2 21.5 9.9 16.5 14.4 17.9 21 12 17.6 6.1 21 7.5 14.4 2.5 9.9 9.2 9.2Z';
 export const svg = (d: string): string => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
 
 const paths = new Map<string, Path2D>();

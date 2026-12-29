@@ -36,7 +36,9 @@ export class Radar {
     c.beginPath(); c.moveTo(0, h / 2); c.lineTo(w, h / 2); c.moveTo(w / 2, 0); c.lineTo(w / 2, h); c.stroke();
     const a = time * 0.9;
     c.beginPath(); c.moveTo(w / 2, h / 2); c.lineTo(w / 2 + Math.cos(a) * w, h / 2 + Math.sin(a) * h); c.strokeStyle = 'rgba(190,225,255,.35)'; c.stroke();
-    for (const p of [game.world.sector, ...game.world.points]) {
+    const { goal } = game.world.setup;
+    if (goal.kind === 'escort') { c.strokeStyle = '#a8f0c4'; c.beginPath(); c.ellipse(...at(goal.x, goal.z), (goal.r / ru) * (w / 2.06), (goal.r / rv) * (h / 2.06), 0, 0, 7); c.stroke(); }
+    for (const p of goal.kind === 'sector' ? [game.world.sector, ...game.world.points] : game.world.points) {
       c.strokeStyle = p.owner === -1 ? 'rgba(234,244,255,.7)' : TEAM_COLOR[p.owner];
       c.beginPath(); c.ellipse(...at(p.x, p.z), (p.r / ru) * (w / 2.06), (p.r / rv) * (h / 2.06), 0, 0, 7); c.stroke();
     }

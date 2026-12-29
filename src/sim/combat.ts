@@ -1,5 +1,5 @@
 import type { Projectile, Unit, WeaponSpec } from './types';
-import { RULES, type World } from './world';
+import { RULES, World } from './world';
 import { angleDelta, dist, turnToward } from './geometry';
 
 const RAD = Math.PI / 180;
@@ -24,6 +24,8 @@ function pickTarget(world: World, u: Unit, w: WeaponSpec): Unit | undefined {
   return best;
 }
 
+const veteran = (u: Unit): number => 1 + World.rank(u) * RULES.vetDamage;
+
 function launch(world: World, u: Unit, t: Unit, w: WeaponSpec, i: number): void {
   const d = dist(u.x, u.z, t.x, t.z);
   const kind = w.kind === 'gun' ? 'shell' : (w.kind as 'missile' | 'drone');
@@ -35,7 +37,7 @@ function launch(world: World, u: Unit, t: Unit, w: WeaponSpec, i: number): void 
     sx: u.x, sz: u.z,
     tx: t.x + Math.cos(t.h) * t.speed * flight + (world.random() - 0.5) * spread,
     tz: t.z + Math.sin(t.h) * t.speed * flight + (world.random() - 0.5) * spread,
-    target: t.id, owner: u.id, damage: w.damage, speed: w.speed, age: 0, flight,
+    target: t.id, owner: u.id, damage: w.damage * veteran(u), splash: 0, speed: w.speed, age: 0, flight,
     hp: kind === 'drone' ? 2 : 1, returning: false,
     delay: i * (kind === 'shell' ? 0.12 : kind === 'missile' ? 0.22 : 0.4),
   });
@@ -68,7 +70,7 @@ function fireWeapons(world: World, u: Unit, dt: number): void {
     world.events.push({ kind: 'fire', weapon: w.kind, unit: u.id, x: u.x, z: u.z, aim: bearing, tx: t.x, tz: t.z });
     if (w.kind === 'rail') {
       world.events.push({ kind: 'impact', x: t.x, z: t.z, power: 3, hit: true });
-      world.damage(t, w.damage);
+      world.damage(t, w.damage * veteran(u), u.id);
       return;
     }
     if (w.kind === 'drone') u.drones -= count;
@@ -137,7 +139,7 @@ function stepProjectile(world: World, p: Projectile, dt: number): boolean {
     if (k < 1) return true;
     const hit = !!t && dist(p.x, p.z, t.x, t.z) < t.spec.length * 0.5 + 6;
     world.events.push({ kind: 'impact', x: p.x, z: p.z, power: 0.7, hit });
-    if (hit && t) world.damage(t, p.damage);
+    if (hit && t) world.damage(t, p.damage, p.owner);
     return false;
   }
 
@@ -154,7 +156,8 @@ function stepProjectile(world: World, p: Projectile, dt: number): boolean {
   p.x += Math.cos(p.h) * speed * dt;
   p.z += Math.sin(p.h) * speed * dt;
   if (!p.returning && d < speed * dt + 8) {
-    if (t) world.damage(t, p.damage);
+    if (p.splash) for (const v of [...world.units.values()]) { if (v.team !== p.team && dist(p.x, p.z, v.x, v.z) < p.splash + v.spec.length * 0.3) world.damage(v, p.damage); }
+    if (t) world.damage(t, p.damage, p.owner);
     world.events.push({ kind: 'impact', x: p.x, z: p.z, power: p.kind === 'missile' ? 1.3 : 1, hit: !!t });
     if (p.kind === 'missile') return false;
     p.returning = true;

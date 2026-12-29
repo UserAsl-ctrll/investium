@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { MAP, type World } from '../sim/world';
 import type { Atmosphere } from './atmosphere';
 import type { SurfaceMap } from './surface';
-import { ATMOSPHERE, CAUSTICS, GERSTNER } from './glsl/shared';
+import { ATMOSPHERE, CAUSTICS, GERSTNER, MAX_AREAS } from './glsl/shared';
 import { CAMERA_FAR } from './cameraRig';
 import { POINT_SENSOR } from '../sim/vision';
 
@@ -41,7 +41,7 @@ export class Ocean {
         uReflection: this.reflection, uReflectionMatrix: this.reflectionMatrix,
         uVision: { value: this.visionTexture },
         uBounds: { value: new THREE.Vector2(MAP.radiusX, MAP.radiusZ) },
-        uShoals: { value: MAP.shoals.map((s) => new THREE.Vector3(s.x, s.z, s.r)) },
+        uShoals: { value: Array.from({ length: MAX_AREAS }, () => new THREE.Vector3(9e4, 9e4, 1)) },
       },
       vertexShader: /* glsl */`
         #include <common>
@@ -78,7 +78,7 @@ export class Ocean {
         /** Absorption per metre. Red dies first, which is what turns shallow water teal and deep water slate. */
         const vec3 SIGMA = vec3(0.21, 0.052, 0.04);
         uniform vec3 uFrame, uDeep, uMid, uScatter; uniform vec2 uBounds;
-        uniform vec3 uShoals[${MAP.shoals.length}];
+        uniform vec3 uShoals[${MAX_AREAS}];
         uniform sampler2D uSurface, uReflection, uVision;
         varying vec2 vRest; varying vec3 vWorld; varying vec4 vReflection; varying float vCalm, vEyeDepth;
 
@@ -120,7 +120,7 @@ export class Ocean {
           float drift = cloudNoise(p * 0.0007 + 0.2), streak = texture2D(uSea, p * vec2(0.0016, 0.0044)).a;
           vec3 body = mix(uDeep, uMid, smoothstep(0.3, 0.68, drift) * 0.9 + (a.b - 0.5) * 0.5);
           float shoal = 0.0;
-          for (int i = 0; i < ${MAP.shoals.length}; i++) {
+          for (int i = 0; i < ${MAX_AREAS}; i++) {
             float d = distance(p, uShoals[i].xy) / uShoals[i].z;
             shoal = max(shoal, 1.0 - smoothstep(0.1, 1.15, d + (streak - 0.5) * 1.1 + (drift - 0.5) * 0.8));
           }
@@ -193,12 +193,16 @@ export class Ocean {
           gl_FragColor = vec4(color, 0.0); // alpha 0 marks water for screen-space reflections
         }`,
     });
+    this.shoals = material.uniforms.uShoals.value;
     this.mesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2, 256, 256), material);
     this.mesh.frustumCulled = false;
     this.mesh.receiveShadow = true;
     // Plane faces +z in the xy grid; winding flips once laid on xz.
     material.side = THREE.DoubleSide;
   }
+
+  /** Shoals are the only part of the sea bed that differs between battles. */
+  readonly shoals: THREE.Vector3[];
 
   shock(x: number, z: number, time: number): void {
     this.shocks.value[this.nextShock++ % SHOCKS].set(x, z, time);
@@ -220,6 +224,7 @@ export class Ocean {
       g.restore();
     };
     for (const u of world.units.values()) if (u.team === 0) light(u.x, u.z, u.spec.sensor);
+    for (const s of world.scans) if (s.team === 0) light(s.x, s.z, s.r);
     for (const p of world.points) if (p.owner === 0) light(p.x, p.z, POINT_SENSOR);
     this.visionTexture.needsUpdate = true;
   }

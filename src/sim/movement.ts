@@ -65,7 +65,7 @@ export function moveUnits(world: World, dt: number): void {
       }
     }
 
-    if (u.spec.deepDraft && inside(MAP.shoals, u.x, u.z)) wantSpeed *= RULES.shoalSlowdown;
+    if (u.spec.deepDraft && inside(world.setup.theatre.shoals, u.x, u.z)) wantSpeed *= RULES.shoalSlowdown;
     const rate = wantSpeed > u.speed ? u.spec.accel : u.spec.accel * 1.4;
     u.speed += clamp(wantSpeed - u.speed, -rate * dt, rate * dt);
     // Rudders bite harder with way on.

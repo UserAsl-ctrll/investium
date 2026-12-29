@@ -44,6 +44,13 @@ svg { width: 1.5em; height: 1.5em; fill: none; stroke: currentColor; stroke-widt
 
 #system [data-a=more], #commands em { display: none; }
 
+#support { right: 14px; top: 84px; display: flex; gap: 4px; }
+#support button { position: relative; width: 62px; height: 58px; display: grid; justify-items: center; align-content: center; gap: 2px; background: var(--key); overflow: hidden; }
+#support button > :not(i) { position: relative; } #support button:hover { background: var(--key-hi); } #support .on { background: #dcebff; color: #16418f; }
+#support svg { width: 19px; height: 19px; } #support em { font: 500 12px/1 Barlow, sans-serif; } #support small { font-size: 11px; line-height: 1; } #support kbd { position: absolute !important; right: 4px; top: 3px; font: 500 10px Barlow, sans-serif; opacity: .8; }
+#support i { position: absolute; inset: auto 0 0 0; background: rgba(9, 26, 56, .72); } #support .no { color: #a9c0e0; }
+#coach { left: 50%; top: 116px; transform: translateX(-50%); padding: 10px 18px; background: #eaf4ff; color: #14376f; font-size: 16px; font-weight: 500; text-align: center; max-width: min(86vw, 460px); }
+
 #toast { left: 50%; top: 68px; transform: translateX(-50%); font-size: 16px; padding: 7px 20px; background: linear-gradient(90deg, transparent, rgba(24, 66, 140, .8) 20% 80%, transparent); opacity: 0; transition: opacity .3s; text-align: center; white-space: nowrap; }
 #toast.show { opacity: 1; } #toast.bad { background: linear-gradient(90deg, transparent, rgba(150, 40, 30, .85) 20% 80%, transparent); }
 
@@ -80,23 +87,32 @@ svg { width: 1.5em; height: 1.5em; fill: none; stroke: currentColor; stroke-widt
 #commands .queue button { height: 30px; width: 34px; overflow: hidden; } #commands .queue svg { width: 14px; height: 14px; position: relative; } #commands .queue i { position: absolute; inset: auto 0 0 0; background: #7fb4ee; opacity: .6; }
 #commands p { grid-column: 1 / -1; font-size: 12.5px; background: var(--panel); padding: 5px 8px; min-height: 28px; max-width: 268px; }
 
+#commands.empty:not(.pending) { display: none; }
+
 #cinema { position: fixed; inset: 0; pointer-events: none; }
 #cinema::before, #cinema::after { content: ''; position: absolute; left: 0; right: 0; height: 9vh; background: #05080d; } #cinema::before { top: 0; } #cinema::after { bottom: 0; }
 #cinema p { position: absolute; z-index: 1; left: 24px; bottom: 2.6vh; font-weight: 300; font-size: 20px; }
 #cinema button { position: absolute; z-index: 1; right: 20px; bottom: calc(4.5vh - 18px); height: 36px; padding: 0 14px; pointer-events: auto; background: var(--key); }
 
-#menu { position: fixed; inset: 0; display: grid; align-content: center; justify-items: start; gap: 18px; padding: 24px clamp(20px, 7vw, 110px); overflow: auto; background: linear-gradient(90deg, rgba(9, 30, 62, .9), rgba(9, 30, 62, .72) 40%, transparent 72%); }
+#menu { position: fixed; inset: 0; display: grid; align-content: safe center; justify-items: start; gap: 18px; padding: 24px clamp(20px, 7vw, 110px); overflow: auto; background: linear-gradient(90deg, rgba(9, 30, 62, .9), rgba(9, 30, 62, .72) 40%, transparent 72%); }
 #menu h1 { font-size: clamp(44px, 9vw, 92px); font-weight: 500; line-height: .95; letter-spacing: .05em; }
 #menu p { font-size: 17px; max-width: 30em; line-height: 1.45; }
 #menu .row { display: flex; flex-wrap: wrap; gap: 6px; }
 #menu button { min-height: 48px; padding: 0 20px; font-size: 17px; background: var(--key); } #menu button:hover { background: var(--key-hi); } #menu .main { background: #eaf4ff; color: #16418f; } #menu .main:hover { background: #fff; }
-#menu .on { outline: 2px solid #eaf4ff; }
+#menu h2 { font-size: clamp(34px, 6vw, 56px); font-weight: 500; line-height: 1.05; } #menu h2 small { display: flex; align-items: center; gap: 6px; font-size: 16px; font-weight: 500; color: #cfe2fb; padding: 6px 0; }
+#menu small { font-size: 14px; } #menu button:disabled { opacity: .5; cursor: default; background: var(--key); } #menu .wide small { display: block; font-weight: 500; line-height: 1.2; padding-bottom: 3px; }
+#menu .star { display: inline-block; width: 1.15em; height: 1.15em; vertical-align: -.2em; margin-right: 4px; stroke: #f0c652; } #menu .star.lit { fill: #f0c652; } #menu .earned .star { width: 46px; height: 46px; stroke-width: 1.4; }
+#menu ul { list-style: none; padding: 0; display: grid; gap: 7px; font-size: 16px; }
+#menu .missions { display: grid; gap: 5px; width: min(100%, 440px); } #menu .missions button { display: flex; align-items: center; gap: 14px; text-align: left; min-height: 58px; padding: 6px 16px; }
+#menu .missions b { font-size: 26px; font-weight: 300; width: 20px; } #menu .missions span { flex: 1; display: grid; line-height: 1.3; } #menu .missions small { color: #cfe2fb; }
+#menu .missions i { display: flex; gap: 4px; } #menu .missions u { width: 14px; height: 14px; border: 1.5px solid #cfe2fb; } #menu .missions u.on { background: #cfe2fb; } #menu .missions em { font-style: normal; min-width: 42px; text-align: right; white-space: nowrap; }
 #menu table { border-collapse: collapse; font-size: 15px; } #menu td { padding: 3px 18px 3px 0; vertical-align: top; } #menu td:first-child { white-space: nowrap; color: #fff; } #menu td + td { color: var(--dim); }
 #menu .ships { display: grid; gap: 7px; font-size: 15px; max-width: 34em; } #menu .ships div { display: grid; grid-template-columns: 26px 1fr; gap: 10px; align-items: center; } #menu .ships svg { width: 20px; height: 20px; } #menu .ships span { color: var(--dim); }
 
 @media (max-width: 1000px), (max-height: 520px) {
   #title { display: none; } #objective h1 { font-size: 16px; } .hold { width: 170px; } #secondary { padding: 4px 0; font-size: 12px; }
   #card { grid-template-columns: 118px; } #card .stats { display: none; } #card .plan { min-height: 78px; } #card .plan b { font-size: 11px; }
+  #support { top: 78px; } #support button { width: 52px; height: 46px; } #support small { display: none; }
   #commands { grid-template-columns: repeat(4, 48px); } #commands button { height: 46px; } #commands p { max-width: 204px; } #commands kbd { display: none; }
   #radar { width: 160px; height: 80px; } #squads button { width: 24px; } #squads button:nth-child(n+7) { display: none; } #sensors h2 { display: none; }
   #resources { gap: 11px; font-size: 13px; padding-left: 18px; } #resources .time { display: none; }
@@ -108,18 +124,20 @@ svg { width: 1.5em; height: 1.5em; fill: none; stroke: currentColor; stroke-widt
   #resources .time { display: flex; }
   #objective { top: 40px; left: 12px; max-width: 62vw; } #objective h1 { font-size: 15px; } .hold { width: 168px; }
   #system { right: 8px; top: 42px; flex-direction: column; align-items: stretch; width: 76px; } #system button { min-height: 40px; padding: 0 4px; background: rgba(24, 66, 140, .62); }
-  #system:not(.open) button:nth-child(n+4):not([data-a=more]) { display: none; } #system [data-a=more] { display: block; order: 1; } #system button:nth-child(n+4) { order: 2; }
+  #hud:not(.open) #system button:nth-child(n+4):not([data-a=more]) { display: none; } #system [data-a=more] { display: block; order: 1; } #system button:nth-child(n+4) { order: 2; }
+  #support small { display: block; } #support { right: 8px; top: 230px; flex-direction: column; } #support button { width: 62px; height: 56px; } #support kbd { display: none; } .open #support { display: none; }
+  #coach { left: 12px; right: 84px; top: 186px; transform: none; font-size: 15px; padding: 10px 12px; text-align: left; max-width: none; }
   #toast { top: 148px; font-size: 15px; white-space: normal; width: 74vw; }
   #commands { left: 8px; right: 8px; bottom: 10px; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; }
   #commands button { height: 56px; align-content: center; gap: 3px; padding: 0; } #commands em { display: block; font: 500 12px/1 Barlow, sans-serif; text-transform: capitalize; }
   #commands .build { height: 66px; } #commands .build svg { margin: 0; } #commands .build small { position: static; font-size: 12px; line-height: 1; }
   #commands .queue { height: 34px; } #commands .queue button { height: 34px; width: 44px; }
-  #commands p { display: none; } #commands.pending p { display: block; max-width: none; text-align: center; background: #dcebff; color: #16418f; font-size: 14px; }
+  #commands p { display: none; } #commands.pending p { display: block; position: fixed; left: 12px; right: 84px; top: 144px; max-width: none; padding: 8px; text-align: center; background: #dcebff; color: #16418f; font-size: 14px; }
   #sensors { left: 8px; bottom: 134px; transform: none; justify-items: start; } #radar { width: 88px; height: 132px; }
   #squads { position: fixed; right: 8px; bottom: 134px; display: grid; grid-template-columns: repeat(5, 40px); gap: 3px; background: none; } #squads button { width: 40px; height: 38px; background: var(--panel); font-size: 15px; } #squads .on { background: var(--key-hi); } #squads button:nth-child(n+6) { display: none; }
   #card { left: auto; right: 8px; bottom: 178px; grid-template-columns: 212px; } #card .plan { min-height: 0; height: 50px; } #card .plan canvas { position: absolute; right: 0; top: -2px; width: 98px; margin: 0; } #card .plan b { font-size: 13px; max-width: 110px; }
   #card .group { padding: 4px; flex-wrap: nowrap; } #card .group button { display: flex; justify-content: center; align-items: center; flex: 1; width: auto; min-height: 36px; padding: 0; }
-  #menu { align-content: end; padding: 24px 22px 48px; background: linear-gradient(transparent 5%, rgba(9, 30, 62, .72) 50%, rgba(9, 30, 62, .95)); } #menu h1 { font-size: clamp(40px, 15vw, 72px); } #menu .row { width: 100%; } #menu button { flex: 1 1 28%; padding: 0 8px; }
+  #menu { align-content: safe end; padding: 24px 22px 48px; background: linear-gradient(transparent 5%, rgba(9, 30, 62, .72) 50%, rgba(9, 30, 62, .95)); } #menu h1 { font-size: clamp(40px, 15vw, 72px); } #menu .row { width: 100%; } #menu .row button { flex: 1 1 28%; padding: 0 8px; } #menu .row .wide { flex-basis: 100%; min-height: 62px; } #menu .missions { width: 100%; }
   #cinema p { font-size: 17px; left: 16px; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

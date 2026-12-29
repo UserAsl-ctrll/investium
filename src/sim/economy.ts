@@ -1,4 +1,4 @@
-import type { CapturePoint, Team } from './types';
+import type { CapturePoint, SupportKind, Team } from './types';
 import { RULES, type World } from './world';
 import { clamp, dist } from './geometry';
 
@@ -20,7 +20,8 @@ function capture(world: World, p: CapturePoint, dt: number): void {
 
 export function stepEconomy(world: World, dt: number): void {
   for (const p of world.points) capture(world, p, dt);
-  capture(world, world.sector, dt);
+  if (world.setup.goal.kind === 'sector') capture(world, world.sector, dt);
+  world.scans = world.scans.filter((s) => (s.left -= dt) > 0);
 
   for (const team of [0, 1] as Team[]) {
     const state = world.teams[team];
@@ -28,10 +29,7 @@ export function stepEconomy(world: World, dt: number): void {
     state.income = (RULES.baseIncome + held * RULES.pointIncome) * state.incomeFactor;
     state.credits += state.income * dt;
 
-    if (world.sector.owner === team && !world.sector.contested) {
-      state.sectorTime += dt;
-      if (state.sectorTime >= RULES.sectorHoldToWin) world.finish(team);
-    }
+    for (const k in state.support) state.support[k as SupportKind] = Math.max(0, state.support[k as SupportKind] - dt);
 
     const item = state.queue[0];
     const base = world.base(team);

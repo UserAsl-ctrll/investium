@@ -71,3 +71,6 @@ float caustics(vec2 p) {
 export const FULLSCREEN_VERTEX = /* glsl */`
 varying vec2 vUv;
 void main() { vUv = position.xy * 0.5 + 0.5; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
+
+/** Shoals or fog banks one battlefield may have. Unused slots sit far outside the map. */
+export const MAX_AREAS = 6;

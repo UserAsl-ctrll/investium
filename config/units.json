@@ -9,13 +9,13 @@
   "railgun": {
     "name": "Railgun corvette", "role": "Kills large hulls at long range. Must point its bow at the target.",
     "cost": 420, "buildTime": 20, "fleet": 5, "hp": 760, "speed": 17, "accel": 4, "turn": 0.42,
-    "length": 62, "beam": 13, "sensor": 270, "deepDraft": true, "firstNumber": 67,
+    "length": 74, "beam": 14, "sensor": 270, "deepDraft": true, "firstNumber": 67,
     "weapons": [{ "kind": "rail", "range": 350, "damage": 250, "salvo": 1, "reload": 7, "arc": 35, "speed": 0 }]
   },
   "destroyer": {
     "name": "Destroyer", "role": "Missile salvos. Weak against point defence.",
     "cost": 360, "buildTime": 18, "fleet": 5, "hp": 940, "speed": 19, "accel": 5, "turn": 0.45,
-    "length": 68, "beam": 11, "sensor": 290, "deepDraft": true, "firstNumber": 45,
+    "length": 82, "beam": 11, "sensor": 290, "deepDraft": true, "firstNumber": 45,
     "weapons": [
       { "kind": "missile", "range": 280, "damage": 44, "salvo": 6, "reload": 9, "arc": 180, "speed": 85 },
       { "kind": "gun", "range": 140, "damage": 16, "salvo": 1, "reload": 1.6, "arc": 180, "speed": 260 }
@@ -34,6 +34,12 @@
     "cost": 120, "buildTime": 8, "fleet": 1, "hp": 260, "speed": 22, "accel": 8, "turn": 0.9,
     "length": 20, "beam": 7, "sensor": 180, "deepDraft": false, "firstNumber": 3,
     "weapons": [], "repair": { "range": 95, "rate": 13 }
+  },
+  "freighter": {
+    "name": "Supply ship", "role": "Unarmed cargo. Keep it alive.",
+    "cost": 0, "buildTime": 0, "fleet": 0, "hp": 1300, "speed": 8, "accel": 2, "turn": 0.3,
+    "length": 76, "beam": 14, "sensor": 160, "deepDraft": true, "firstNumber": 21,
+    "weapons": []
   },
   "base": {
     "name": "Motherbase", "role": "Builds ships. Lose it and the battle is over.",
