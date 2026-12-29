@@ -26,7 +26,7 @@ const cards = []; let hot = null, hotT = 0;
 const BARS = [['Vida', d => d.hp * d.n / 1000], ['Daño', d => d.dmg * d.n / d.cd * (d.splash ? 5 : d.area ? 2.5 : 1) / 140], ['Alcance', d => d.range ? d.range / 310 : .08], ['Velocidad', d => d.speed / 100]];
 function menu() {
   const f = opts.me, A = ARMY[f]; if (opts.foe === f) opts.foe = FN.find(x => x !== f);
-  store.set('opciones', opts); Fig.army(f, opts.foe); cards.length = 0;
+  store.set('opciones', opts); Promise.all(RN.map(r => Fig.portrait(f, r).ready)).then(() => Fig.army(opts.me, opts.foe)); cards.length = 0;
   $('menu').style.setProperty('--fdeep', A.deep); $('menu').style.setProperty('--ftone', A.tone);
   $('fName').textContent = A.name; $('fEra').textContent = A.era; $('fTrait').textContent = FACTIONS[f].trait;
   $('tabs').replaceChildren(...FN.map(x => { const b = el('button', { title: ARMY[x].name, onclick: () => { opts.me = x; menu(); $('tabs').children[FN.indexOf(x)].focus(); } }, crestTo(x)); b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', x === f); b.setAttribute('aria-label', ARMY[x].name); return b; }));
