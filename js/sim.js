@@ -108,7 +108,7 @@ class Game {
   }
   addUnit(s, at) {
     const d = s.d, i = s.units.length, o = this.slot(s, i), p = at || (Nav.ok(o.x, o.y) ? o : s);
-    const u = { s, d, role: s.role, side: s.side, x: p.x, y: p.y, hp: d.hp, cd: Math.random() * d.cd, face: s.face, walk: 0, hit: 0, swing: 0, look: Math.random() * .3, foe: null, kx: 0, ky: 0, kt: 0 };
+    const u = { s, d, role: s.role, cap: !s.units.some(v => v.cap), side: s.side, x: p.x, y: p.y, hp: d.hp, cd: Math.random() * d.cd, face: s.face, walk: 0, hit: 0, swing: 0, look: Math.random() * .3, foe: null, kx: 0, ky: 0, kt: 0 };
     s.units.push(u); this.units.push(u);
   }
   slot(s, i) {
@@ -179,13 +179,13 @@ class Game {
     if (u.dead) return;
     u.dead = true; u.s.units.splice(u.s.units.indexOf(u), 1);
     if (u.side) { this.kills++; this.gold += u.d.gold; } else this.lost++;
-    this.bodies.push({ x: u.x, y: u.y, role: u.role, d: u.d, side: u.side, face: u.face, t: 0, fell });
+    this.bodies.push({ x: u.x, y: u.y, role: u.role, cap: u.cap, d: u.d, side: u.side, face: u.face, t: 0, fell });
     if (this.bodies.length > 140) this.bodies.shift();
     this.emit(fell ? 'splash' : 'die', u);
   }
   shoot(u, x, y, dmg) {
-    const d = Math.hypot(x - u.x, y - u.y), siege = u.role === 'siege', kind = u.d.bullet, flat = kind === 'ball';
-    this.arrows.push({ x0: u.x + u.face * (siege ? 32 : 22), y0: u.y - (siege ? 36 : 27), x, y, t: 0, T: siege ? .35 + d / 380 : flat ? .08 + d / 1300 : .25 + d / 520, arc: kind === 'pot' ? 60 + d * .3 : siege ? 18 + d * .1 : flat ? 0 : 20 + d * .22, dmg, side: u.side, kind, splash: u.d.splash });
+    const d = Math.hypot(x - u.x, y - u.y), siege = u.role === 'siege', [mx, my] = siege ? FACTIONS[u.d.faction].muzzle : [28, 45], kind = u.d.bullet, flat = kind === 'ball';
+    this.arrows.push({ x0: u.x + u.face * mx, y0: u.y - my, x, y, t: 0, T: siege ? .35 + d / 380 : flat ? .08 + d / 1300 : .25 + d / 520, arc: kind === 'pot' ? 60 + d * .3 : siege ? 18 + d * .1 : flat ? 0 : 20 + d * .22, dmg, side: u.side, kind, splash: u.d.splash });
   }
   step(u, to, speed, dt) {
     const dx = to.x - u.x, dy = to.y - u.y, d = Math.hypot(dx, dy);

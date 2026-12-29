@@ -48,12 +48,11 @@ footer{display:flex;gap:8px 16px;padding:7px var(--r) calc(7px + var(--b)) var(-
 #squads,#shop{display:flex;gap:4px;overflow-x:auto;padding:3px;scrollbar-width:none}
 #squads{flex:1 1 0}
 #squads button,#shop button{flex:none;padding:0;position:relative;overflow:hidden;width:54px;height:62px;background:var(--tone,var(--line))}
-#squads canvas,#shop canvas{width:54px;height:50px}
+#squads canvas,#shop canvas{position:absolute;top:0;left:0;width:100%;height:auto}
 #squads button[aria-pressed=true]{outline:3px solid #fff;outline-offset:-1px}
 #squads i{position:absolute;left:4px;right:4px;bottom:4px;height:6px;background:var(--deep);border-radius:2px;overflow:hidden}
 #squads u{display:block;height:100%;background:#b4d25c}
 #shop button{width:58px}
-#shop canvas{margin:auto}
 #shop span{position:absolute;left:0;right:0;bottom:0;background:var(--deep);color:var(--gold);font-weight:800;font-size:15px;line-height:20px}
 #heal b{position:absolute;top:4px;right:0;bottom:20px;left:0;display:grid;place-items:center;font-size:14px;line-height:1}
 
@@ -109,8 +108,8 @@ h1{font-size:clamp(28px,4vw,42px)}
   #campBox span{display:none}.stat i{width:70px}#waveBox span,.stat span{color:var(--ink)}
   footer{bottom:0;flex-wrap:nowrap;align-items:end;padding-bottom:calc(3px + var(--b))}
   #squads{flex:1 1 0}#shop{flex:none}
-  #squads button,#squads canvas{width:46px}#shop button{flex:none;width:48px}#shop canvas{width:48px}
-  #squads button,#shop button{height:54px}#squads canvas,#shop canvas{height:42px}
+  #squads button{width:46px}#shop button{flex:none;width:48px}
+  #squads button,#shop button{height:54px}
   #powers{bottom:78px;flex-direction:column;gap:0}#powers button+button{margin-top:14px}#powers button{width:52px;height:52px}#powers canvas{width:34px;height:34px}
   #go{top:calc(56px + var(--t));right:calc(var(--r) + 74px)}#tip{bottom:72px;top:auto}
   #menu{gap:7px;padding-top:calc(7px + var(--t));padding-bottom:calc(7px + var(--b))}

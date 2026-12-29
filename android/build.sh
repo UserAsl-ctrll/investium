@@ -3,7 +3,7 @@
 # Descarga una vez las herramientas oficiales de Android en ANDROID_KIT; no hace falta Gradle ni Android Studio.
 set -euo pipefail
 cd "$(dirname "$0")"
-VERSION_CODE=3 VERSION_NAME=2.1          # sube ambos en cada entrega
+VERSION_CODE=4 VERSION_NAME=3.0          # sube ambos en cada entrega
 KIT=${ANDROID_KIT:-$HOME/.cache/android-kit}
 TOOLS=$KIT/bt/android-15 JAR=$KIT/platforms/android-35/android.jar URL=https://dl.google.com/android/repository
 get() { mkdir -p "$KIT"; curl -fsSo "$KIT/tmp.zip" "$URL/$1"; unzip -qo "$KIT/tmp.zip" -d "$KIT/$2"; rm "$KIT/tmp.zip"; }
@@ -12,7 +12,7 @@ get() { mkdir -p "$KIT"; curl -fsSo "$KIT/tmp.zip" "$URL/$1"; unzip -qo "$KIT/tm
 
 OUT=$(mktemp -d); trap 'rm -rf "$OUT"' EXIT
 mkdir -p "$OUT/assets" "$OUT/classes"
-cp -r ../index.html ../style.css ../js ../fonts "$OUT/assets/"
+cp -r ../index.html ../style.css ../js ../fonts ../sprites "$OUT/assets/"; rm -f "$OUT"/assets/sprites/*.json
 "$TOOLS/aapt2" compile --dir res -o "$OUT/res.zip"
 "$TOOLS/aapt2" link -o "$OUT/app.apk" -I "$JAR" --manifest AndroidManifest.xml -A "$OUT/assets" --min-sdk-version 24 --target-sdk-version 35 \
   --version-code $VERSION_CODE --version-name $VERSION_NAME "$OUT/res.zip"

@@ -1,5 +1,5 @@
 'use strict';
-// El escenario, pintado por código. Las tropas están en ink.js y army/.
+// El escenario, pintado por código. Las tropas son sprites: ver figures.js.
 
 const rng = seed => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 const mix = (a, b, t) => {

@@ -27,13 +27,13 @@ const ROLES = {
   hero:  { n: 1, hp: 980, dmg: 38, cd: 1.1, range: 0,   speed: 88, r: 20, arrow: .45, camp: 6,  cost: 170, gold: 60, area: 46, max: 1 },
 };
 const MELEE = ['inf', 'guard', 'hero'];
-// Lo que hace distinto a cada ejército: multiplicadores sobre ROLES, y qué dispara.
+// Lo que hace distinto a cada ejército: multiplicadores sobre ROLES, qué dispara y de dónde sale la bala de su máquina (muzzle).
 const FACTIONS = {
-  japon:     { trait: 'Samuráis demoledores y arcabuces que pegan fuerte', shot: 'ball', siege: 'ball', mods: { guard: { dmg: 1.3 }, shot: { dmg: 1.75, cd: 1.6 } } },
-  europa:    { trait: 'La mejor armadura: las flechas rebotan', shot: 'arrow', siege: 'ball', mods: { guard: { hp: 1.15, arrow: .6 }, inf: { arrow: .8 }, shot: { dmg: 1.45, cd: 1.35 } } },
-  sultanato: { trait: 'Los más rápidos en moverse y en disparar', shot: 'arrow', siege: 'ball', mods: { inf: { speed: 1.18 }, guard: { speed: 1.18 }, shot: { cd: .87, speed: 1.15 }, siege: { speed: 1.4 }, hero: { speed: 1.12 } } },
-  mongoles:  { trait: 'Arcos de largo alcance y fuego que se extiende', shot: 'arrow', siege: 'pot', mods: { shot: { range: 1.15 }, siege: { splash: 1.3 }, inf: { speed: 1.08 }, hero: { speed: 1.1 } } },
-  hierro:    { trait: 'Fusiles rápidos y máquinas muy resistentes', shot: 'ball', siege: 'ball', mods: { shot: { dmg: .72, cd: .62 }, siege: { hp: 1.35, speed: .9 }, inf: { dmg: 1.15, speed: .92 } } },
+  japon:     { trait: 'Samuráis demoledores y arcabuces que pegan fuerte', muzzle: [50, 36], shot: 'ball', siege: 'ball', mods: { guard: { dmg: 1.3 }, shot: { dmg: 1.75, cd: 1.6 } } },
+  europa:    { trait: 'La mejor armadura: las flechas rebotan', muzzle: [40, 28], shot: 'arrow', siege: 'ball', mods: { guard: { hp: 1.15, arrow: .6 }, inf: { arrow: .8 }, shot: { dmg: 1.45, cd: 1.35 } } },
+  sultanato: { trait: 'Los más rápidos en moverse y en disparar', muzzle: [38, 74], shot: 'arrow', siege: 'ball', mods: { inf: { speed: 1.18 }, guard: { speed: 1.18 }, shot: { cd: .87, speed: 1.15 }, siege: { speed: 1.4 }, hero: { speed: 1.12 } } },
+  mongoles:  { trait: 'Arcos de largo alcance y fuego que se extiende', muzzle: [-10, 107], shot: 'arrow', siege: 'pot', mods: { shot: { range: 1.15 }, siege: { splash: 1.3 }, inf: { speed: 1.08 }, hero: { speed: 1.1 } } },
+  hierro:    { trait: 'Fusiles rápidos y máquinas muy resistentes', muzzle: [47, 57], shot: 'ball', siege: 'ball', mods: { shot: { dmg: .72, cd: .62 }, siege: { hp: 1.35, speed: .9 }, inf: { dmg: 1.15, speed: .92 } } },
 };
 const LEVELS = { facil: { name: 'Fácil', hp: .42, dmg: .7 }, normal: { name: 'Normal', hp: .55, dmg: .85 }, dificil: { name: 'Difícil', hp: .68, dmg: 1 } };
 
