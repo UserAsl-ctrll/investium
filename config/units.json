@@ -1,0 +1,49 @@
+{
+  "patrol": {
+    "name": "Patrol corvette", "role": "Scout and missile screen. Fast, shallow draft.",
+    "cost": 140, "buildTime": 9, "fleet": 2, "hp": 340, "speed": 27, "accel": 9, "turn": 0.9,
+    "length": 36, "beam": 8, "sensor": 300, "deepDraft": false, "firstNumber": 12,
+    "weapons": [{ "kind": "gun", "range": 150, "damage": 9, "salvo": 3, "reload": 1.5, "arc": 180, "speed": 260 }],
+    "pd": { "range": 110, "reload": 0.4, "chance": 0.5 }
+  },
+  "railgun": {
+    "name": "Railgun corvette", "role": "Kills large hulls at long range. Must point its bow at the target.",
+    "cost": 420, "buildTime": 20, "fleet": 5, "hp": 760, "speed": 17, "accel": 4, "turn": 0.42,
+    "length": 62, "beam": 13, "sensor": 270, "deepDraft": true, "firstNumber": 67,
+    "weapons": [{ "kind": "rail", "range": 350, "damage": 250, "salvo": 1, "reload": 7, "arc": 35, "speed": 0 }]
+  },
+  "destroyer": {
+    "name": "Destroyer", "role": "Missile salvos. Weak against point defence.",
+    "cost": 360, "buildTime": 18, "fleet": 5, "hp": 940, "speed": 19, "accel": 5, "turn": 0.45,
+    "length": 68, "beam": 11, "sensor": 290, "deepDraft": true, "firstNumber": 45,
+    "weapons": [
+      { "kind": "missile", "range": 280, "damage": 44, "salvo": 6, "reload": 9, "arc": 180, "speed": 85 },
+      { "kind": "gun", "range": 140, "damage": 16, "salvo": 1, "reload": 1.6, "arc": 180, "speed": 260 }
+    ],
+    "pd": { "range": 80, "reload": 0.8, "chance": 0.4 }
+  },
+  "carrier": {
+    "name": "Aircraft carrier", "role": "Launches drone strikes far beyond gun range.",
+    "cost": 1150, "buildTime": 45, "fleet": 12, "hp": 2800, "speed": 13, "accel": 2.5, "turn": 0.24,
+    "length": 108, "beam": 26, "sensor": 380, "deepDraft": true, "firstNumber": 90,
+    "weapons": [{ "kind": "drone", "range": 460, "damage": 46, "salvo": 6, "reload": 13, "arc": 180, "speed": 75 }],
+    "pd": { "range": 100, "reload": 0.6, "chance": 0.45 }
+  },
+  "tender": {
+    "name": "Repair tender", "role": "Unarmed. Repairs every damaged ship nearby.",
+    "cost": 120, "buildTime": 8, "fleet": 1, "hp": 260, "speed": 22, "accel": 8, "turn": 0.9,
+    "length": 20, "beam": 7, "sensor": 180, "deepDraft": false, "firstNumber": 3,
+    "weapons": [], "repair": { "range": 95, "rate": 13 }
+  },
+  "base": {
+    "name": "Motherbase", "role": "Builds ships. Lose it and the battle is over.",
+    "cost": 0, "buildTime": 0, "fleet": 0, "hp": 13000, "speed": 0, "accel": 0, "turn": 0,
+    "length": 130, "beam": 110, "sensor": 420, "deepDraft": false, "firstNumber": 0,
+    "weapons": [
+      { "kind": "missile", "range": 300, "damage": 44, "salvo": 4, "reload": 7, "arc": 180, "speed": 85 },
+      { "kind": "gun", "range": 190, "damage": 20, "salvo": 2, "reload": 1.4, "arc": 180, "speed": 260 }
+    ],
+    "pd": { "range": 150, "reload": 0.35, "chance": 0.5 },
+    "repair": { "range": 170, "rate": 20 }
+  }
+}

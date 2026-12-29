@@ -1,0 +1,18 @@
+{
+  "tick": 0.0333333,
+  "startCredits": 1000,
+  "baseIncome": 6,
+  "pointIncome": 4,
+  "fleetCap": 80,
+  "captureTime": 9,
+  "sectorHoldToWin": 240,
+  "shoalSlowdown": 0.55,
+  "fogSignature": 0.5,
+  "revealAfterFiring": 3,
+  "droneRespawn": 14,
+  "difficulty": {
+    "recruit": { "income": 0.7, "label": "Recruit" },
+    "officer": { "income": 1.0, "label": "Officer" },
+    "admiral": { "income": 1.4, "label": "Admiral" }
+  }
+}

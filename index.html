@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Flotilla: Sector Delta</title>
+<meta name="claude:search" content="A naval tactics game in the browser. The player commands corvettes, destroyers, a railgun ship and a carrier from an elevated camera, captures resource rigs, builds ships at a sea platform and fights to hold Sector Delta. Realistic 3D ocean with a blue military HUD. Also: RTS, real-time strategy, warship game.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+</head>
+<body>
+<canvas id="view" aria-label="Battlefield"></canvas>
+<canvas id="overlay"></canvas>
+<div id="hud" hidden>
+  <div class="ruler left"></div><div class="ruler right"></div>
+  <header id="objective">
+    <h1>Objective: <span>seize Sector Delta</span></h1>
+    <button id="secondary"></button>
+    <div class="hold own"><i></i><b></b></div>
+    <div class="hold foe"><i></i><b></b></div>
+  </header>
+  <div id="title">FLOTILLA</div>
+  <div id="resources"></div>
+  <nav id="system"></nav>
+  <div id="toast" role="status"></div>
+  <section id="card"></section>
+  <section id="sensors"><h2>Sensors</h2><canvas id="radar" aria-label="Sensor map"></canvas><div id="squads"></div></section>
+  <section id="commands"></section>
+</div>
+<div id="cinema" hidden><p></p><button id="leave">Back to command</button></div>
+<main id="menu"></main>
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>

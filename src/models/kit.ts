@@ -1,0 +1,185 @@
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+
+export const PAINT = {
+  hull: '#7d848c', deck: '#6c6f73', deckDark: '#54585d', block: '#8d9298', light: '#a9afb4', mast: '#59616a', keel: '#7a3228',
+  dark: '#262d36', white: '#eef2f4', yellow: '#d6bb1e', red: '#c03a28', orange: '#d8661f', glass: '#16222f',
+  stripe: '#c9dcf0',
+};
+
+/** Text-free number placement: centre, reading direction, up direction and height. */
+export interface Decal { at: THREE.Vector3; right: THREE.Vector3; up: THREE.Vector3; size: number }
+export interface Section { x: number; deck: number; knuckle: number; water: number; y: number }
+export type Vec3 = [number, number, number];
+
+const TILE = 14; // metres covered by one repeat of the panel texture
+
+/**
+ * Small hard-surface modelling kit. Every call adds painted geometry in ship space
+ * (+x bow, +y up, +z starboard); build() merges it all into a single draw call.
+ */
+export class Kit {
+  readonly decals: Decal[] = [];
+  private parts: THREE.BufferGeometry[] = [];
+  private seed: number;
+  constructor(readonly accent: string, seed = 1) { this.seed = seed; }
+
+  random(): number { this.seed = (this.seed * 16807) % 2147483647; return this.seed / 2147483647; }
+
+  add(source: THREE.BufferGeometry, color: string, matrix?: THREE.Matrix4, grounded = false): this {
+    const g = source.index ? source.toNonIndexed() : source.clone();
+    if (matrix) g.applyMatrix4(matrix);
+    for (const name of Object.keys(g.attributes)) if (name !== 'position' && name !== 'normal') g.deleteAttribute(name);
+    const pos = g.getAttribute('position');
+    const nor = g.getAttribute('normal');
+    g.computeBoundingBox();
+    const { min, max } = g.boundingBox!;
+    const c = new THREE.Color(color);
+    const colors = new Float32Array(pos.count * 3);
+    const uvs = new Float32Array(pos.count * 2);
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+      const nx = Math.abs(nor.getX(i)), ny = Math.abs(nor.getY(i)), nz = Math.abs(nor.getZ(i));
+      // Box-projected UVs keep panel lines the same real size on every part.
+      if (ny > nx && ny > nz) { uvs[i * 2] = x / TILE; uvs[i * 2 + 1] = z / TILE; }
+      else if (nx > nz) { uvs[i * 2] = z / TILE; uvs[i * 2 + 1] = y / TILE; }
+      else { uvs[i * 2] = x / TILE; uvs[i * 2 + 1] = y / TILE; }
+      // Baked occlusion: walls darken toward whatever they stand on.
+      const k = grounded && ny < 0.6 ? 0.5 + 0.5 * Math.min(1, (y - min.y) / Math.max(0.1, max.y - min.y)) : 1;
+      colors[i * 3] = c.r * k; colors[i * 3 + 1] = c.g * k; colors[i * 3 + 2] = c.b * k;
+    }
+    g.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+    g.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+    this.parts.push(g);
+    return this;
+  }
+
+  private place(at: Vec3, rot: Vec3 = [0, 0, 0]): THREE.Matrix4 {
+    return new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(...rot)).setPosition(...at);
+  }
+
+  /** Box standing on `at` (bottom centre). `taper` shrinks the roof for sloped stealth walls. */
+  box(at: Vec3, size: Vec3, color: string, taper: number | [number, number] = 0, rot?: Vec3): this {
+    const [tx, tz] = typeof taper === 'number' ? [taper, taper] : taper;
+    const g = new THREE.BoxGeometry(...size).toNonIndexed();
+    const p = g.getAttribute('position');
+    for (let i = 0; i < p.count; i++) if (p.getY(i) > 0) {
+      p.setX(i, p.getX(i) * (1 - tx)); p.setZ(i, p.getZ(i) * (1 - tz));
+    }
+    g.translate(0, size[1] / 2, 0);
+    g.computeVertexNormals();
+    return this.add(g, color, this.place(at, rot), true);
+  }
+
+  cylinder(at: Vec3, radius: number, height: number, color: string, top = radius, sides = 12, rot?: Vec3): this {
+    const g = new THREE.CylinderGeometry(top, radius, height, sides);
+    g.translate(0, height / 2, 0);
+    return this.add(g, color, this.place(at, rot));
+  }
+
+  /** Horizontal tube along x (rot turns it). */
+  tube(at: Vec3, radius: number, length: number, color: string, sides = 10, rot?: Vec3): this {
+    const g = new THREE.CylinderGeometry(radius, radius, length, sides);
+    g.rotateZ(Math.PI / 2);
+    return this.add(g, color, this.place(at, rot));
+  }
+
+  radome(at: Vec3, r: number, pedestal = r * 0.6): this {
+    this.cylinder(at, r * 0.55, pedestal, PAINT.block, r * 0.5, 8);
+    const g = new THREE.SphereGeometry(r, r > 3 ? 24 : 12, r > 3 ? 16 : 8);
+    return this.add(g, PAINT.white, this.place([at[0], at[1] + pedestal + r * 0.8, at[2]]));
+  }
+
+  mast(at: Vec3, height: number, r = 0.35): this {
+    r *= 0.75;
+    this.cylinder(at, r, height, PAINT.mast, r * 0.35, 5);
+    this.box([at[0], at[1] + height * 0.62, at[2]], [r, r, r * 9], PAINT.mast);
+    return this.box([at[0], at[1] + height * 0.8, at[2]], [r, r, r * 6], PAINT.mast);
+  }
+
+  /** Chamfered landing pad with a painted safety rim. */
+  pad(at: Vec3, r: number, rim = PAINT.yellow): this {
+    const spin = Math.PI / 8;
+    this.cylinder(at, r * 0.6, 1, PAINT.dark, r * 0.95, 8, [0, spin, 0]);
+    this.cylinder([at[0], at[1] + 0.9, at[2]], r, 0.35, rim, r, 8, [0, spin, 0]);
+    return this.cylinder([at[0], at[1] + 1.1, at[2]], r * 0.88, 0.25, PAINT.deckDark, r * 0.88, 8, [0, spin, 0]);
+  }
+
+  /** Flat painted marking on a deck. */
+  mark(x: number, y: number, z: number, sx: number, sz: number, color: string): this {
+    const g = new THREE.PlaneGeometry(sx, sz);
+    g.rotateX(-Math.PI / 2);
+    return this.add(g, color, this.place([x, y + 0.12, z]));
+  }
+
+  /** Hull or deck slab swept through cross-sections from stern to bow. */
+  loft(sections: Section[], bottom: number, side: string, deck: string, keel = 0): this {
+    const quads = (pick: (s: Section) => [Vec3, Vec3]): Float32Array => {
+      const v: number[] = [];
+      for (let i = 0; i < sections.length - 1; i++) {
+        const [a, b] = pick(sections[i]);
+        const [d, c] = pick(sections[i + 1]);
+        v.push(...a, ...b, ...c, ...a, ...c, ...d);
+      }
+      return new Float32Array(v);
+    };
+    const skin = (data: Float32Array, color: string) => {
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.BufferAttribute(data, 3));
+      g.computeVertexNormals();
+      this.add(g, color);
+    };
+    const knuckle = (s: Section) => bottom + (s.y - bottom) * 0.55;
+    skin(quads((s) => [[s.x, s.y, -s.deck], [s.x, s.y, s.deck]]), deck);
+    for (const k of [1, -1]) {
+      const order = (a: Vec3, b: Vec3): [Vec3, Vec3] => (k > 0 ? [a, b] : [b, a]);
+      skin(quads((s) => order([s.x, s.y, k * s.deck], [s.x, knuckle(s), k * s.knuckle])), side);
+      skin(quads((s) => order([s.x, knuckle(s), k * s.knuckle], [s.x, bottom, k * s.water])), PAINT.deckDark);
+      if (keel) skin(quads((s) => order([s.x, bottom, k * s.water], [s.x * 0.96, bottom - keel, k * s.water * 0.45])), PAINT.keel);
+    }
+    for (const [s, dir] of [[sections[0], -1], [sections.at(-1)!, 1]] as [Section, number][]) {
+      const ring: Vec3[] = [
+        [s.x, s.y, -s.deck], [s.x, s.y, s.deck], [s.x, knuckle(s), s.knuckle],
+        [s.x, bottom, s.water], [s.x, bottom, -s.water], [s.x, knuckle(s), -s.knuckle],
+      ];
+      const v: number[] = [];
+      for (let i = 1; i < 5; i++) dir > 0 ? v.push(...ring[0], ...ring[i], ...ring[i + 1]) : v.push(...ring[0], ...ring[i + 1], ...ring[i]);
+      skin(new Float32Array(v), side);
+    }
+    return this;
+  }
+
+  /** Scatter of small lockers, vents and hatches inside a deck rectangle. */
+  greebles(x0: number, x1: number, z0: number, z1: number, y: number, n: number, max = 2): this {
+    const paints = [PAINT.block, PAINT.hull, PAINT.dark, PAINT.light, PAINT.deckDark];
+    for (let i = 0; i < n; i++) {
+      const s = 0.35 + this.random() * max;
+      const at: Vec3 = [x0 + this.random() * (x1 - x0), y, z0 + this.random() * (z1 - z0)];
+      if (this.random() < 0.2) this.cylinder(at, s * 0.4, s * 0.8, paints[i % 5], s * 0.3, 7);
+      else this.box(at, [s * (0.6 + this.random()), s * (0.3 + this.random() * 0.7), s * (0.5 + this.random())], paints[i % 5], 0.12);
+    }
+    return this;
+  }
+
+  deckNumber(x: number, y: number, z: number, size: number, facing: Vec3 = [1, 0, 0]): this {
+    const right = new THREE.Vector3(...facing);
+    this.decals.push({ at: new THREE.Vector3(x, y + 0.2, z), right, up: new THREE.Vector3(right.z, 0, -right.x), size });
+    return this;
+  }
+
+  /** Same number stencilled on both flanks. */
+  sideNumbers(x: number, y: number, z: number, size: number, lean = 0): this {
+    for (const k of [1, -1]) this.decals.push({
+      at: new THREE.Vector3(x, y, k * (z + 0.15)), right: new THREE.Vector3(k, 0, 0),
+      up: new THREE.Vector3(0, 1, k * lean).normalize(), size,
+    });
+    return this;
+  }
+
+  build(): THREE.BufferGeometry {
+    const g = mergeGeometries(this.parts);
+    this.parts.forEach((p) => p.dispose());
+    this.parts = [];
+    return g;
+  }
+}
