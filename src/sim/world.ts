@@ -10,6 +10,7 @@ import { stepEconomy } from './economy';
 import { stepGoal } from './goals';
 import { TRACKS, upgraded } from './upgrades';
 import { updateVision } from './vision';
+import { offshore } from './terrain';
 import { Commander, Raiders } from './ai';
 
 export const SPECS = unitsJson as unknown as Record<UnitType, UnitSpec>;
@@ -20,7 +21,10 @@ export const SKIRMISH: Setup = {
   theatre: map.theatre as unknown as Setup['theatre'], goal: { kind: 'sector', seconds: rules.sectorHoldToWin },
   waves: [], hunt: 400, credits: rules.startCredits, enemyIncome: 1, upgrades: {},
 };
-export const BUILDABLE: UnitType[] = ['patrol', 'destroyer', 'railgun', 'carrier', 'tender'];
+export const BUILDABLE: UnitType[] = ['patrol', 'frigate', 'destroyer', 'submarine', 'railgun', 'carrier', 'tender'];
+
+/** Room a ship leaves between its course and the shore. */
+export const shoreGap = (u: Unit): number => u.spec.length * 0.4 + 10;
 
 /** Deterministic game state. Knows nothing about rendering, DOM or audio. */
 export class World {
@@ -109,6 +113,7 @@ export class World {
 
   give(unit: Unit, order: Order, append = false): void {
     if (unit.type === 'base') return;
+    if ('x' in order) order = { ...order, ...offshore(this.setup.theatre.islands, order.x, order.z, shoreGap(unit) + 4) };
     if (append && unit.order.kind !== 'idle' && unit.order.kind !== 'hold') { unit.queue.push(order); return; }
     unit.queue.length = 0;
     unit.order = order;

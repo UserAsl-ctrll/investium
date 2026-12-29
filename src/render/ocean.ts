@@ -2,11 +2,16 @@ import * as THREE from 'three';
 import { MAP, type World } from '../sim/world';
 import type { Atmosphere } from './atmosphere';
 import type { SurfaceMap } from './surface';
-import { ATMOSPHERE, CAUSTICS, GERSTNER, MAX_AREAS } from './glsl/shared';
+import type { Islands } from './islands';
+import { ATMOSPHERE, CAUSTICS, GERSTNER } from './glsl/shared';
 import { CAMERA_FAR } from './cameraRig';
 import { POINT_SENSOR } from '../sim/vision';
 
 export const SHOCKS = 3;
+const SEABED = /* glsl */`
+uniform sampler2D uSeabed; uniform vec2 uExtent;
+/** Height of the ground, sea level at 0. */
+float ground(vec2 p) { return textureLod(uSeabed, p / uExtent * 0.5 + 0.5, 0.0).r; }`;
 const VISION_W = 160, VISION_H = 104;
 
 /** The sea: Gerstner swell, subsurface glow, Fresnel mix of sky and planar reflection, procedural foam. */
@@ -24,7 +29,7 @@ export class Ocean {
   private vision: CanvasRenderingContext2D;
   private visionTexture: THREE.CanvasTexture;
 
-  constructor(atmosphere: Atmosphere, surface: SurfaceMap) {
+  constructor(atmosphere: Atmosphere, surface: SurfaceMap, islands: Islands) {
     const c = document.createElement('canvas');
     c.width = VISION_W; c.height = VISION_H;
     this.vision = c.getContext('2d')!;
@@ -32,7 +37,7 @@ export class Ocean {
     this.visionTexture.flipY = false;
 
     const material = new THREE.ShaderMaterial({
-      lights: true,
+      lights: true, defines: { STEPS: 6 },
       uniforms: {
         ...THREE.UniformsUtils.clone(THREE.UniformsLib.lights),
         ...atmosphere.uniforms,
@@ -41,19 +46,20 @@ export class Ocean {
         uReflection: this.reflection, uReflectionMatrix: this.reflectionMatrix,
         uVision: { value: this.visionTexture },
         uBounds: { value: new THREE.Vector2(MAP.radiusX, MAP.radiusZ) },
-        uShoals: { value: Array.from({ length: MAX_AREAS }, () => new THREE.Vector3(9e4, 9e4, 1)) },
+        uSeabed: { value: islands.seabed }, uExtent: { value: islands.extent },
       },
       vertexShader: /* glsl */`
         #include <common>
         #include <shadowmap_pars_vertex>
         uniform float uTime; uniform vec3 uFrame; uniform mat4 uReflectionMatrix;
         varying vec2 vRest; varying vec3 vWorld; varying vec4 vReflection; varying float vCalm, vEyeDepth;
-        ${GERSTNER}
+        ${GERSTNER} ${SEABED}
         void main() {
           // Dense grid around the camera that stretches out to the horizon.
           vec2 t = position.xy;
           vec2 rest = uFrame.xy + t * uFrame.z * 1.5 + pow(abs(t), vec2(9.0)) * sign(t) * 9000.0;
           vCalm = 1.0 - smoothstep(0.75, 1.0, max(abs(t.x), abs(t.y)));
+          vCalm *= mix(0.1, 1.0, smoothstep(0.5, 14.0, -ground(rest))); // swell dies in the shallows
           vec3 n;
           vec4 worldPosition = vec4(vec3(rest.x, 0.0, rest.y) + gerstner(rest, uTime, n) * vCalm, 1.0);
           vRest = rest; vWorld = worldPosition.xyz;
@@ -73,15 +79,15 @@ export class Ocean {
         #include <shadowmask_pars_fragment>
         ${ATMOSPHERE}
         ${GERSTNER}
-        ${CAUSTICS}
+        ${CAUSTICS} ${SEABED}
         uniform sampler2D uResidue, uRefraction, uRefractionDepth; uniform vec4 uView; uniform vec3 uShock[${SHOCKS}];
-        /** Absorption per metre. Red dies first, which is what turns shallow water teal and deep water slate. */
-        const vec3 SIGMA = vec3(0.21, 0.052, 0.04);
+        /** Absorption per metre. Red dies first: white sand turns aquamarine, then turquoise, then blue. */
+        const vec3 SIGMA = vec3(0.17, 0.03, 0.024);
         uniform vec3 uFrame, uDeep, uMid, uScatter; uniform vec2 uBounds;
-        uniform vec3 uShoals[${MAX_AREAS}];
         uniform sampler2D uSurface, uReflection, uVision;
         varying vec2 vRest; varying vec3 vWorld; varying vec4 vReflection; varying float vCalm, vEyeDepth;
 
+        float broadNoise(vec2 p) { return texture2D(uSea, p / 140.0).a; }
         void main() {
           vec3 toEye = cameraPosition - vWorld;
           float eye = length(toEye);
@@ -93,8 +99,13 @@ export class Ocean {
           vec4 a = texture2D(uSea, p / 210.0 + uTime * vec2(0.006, 0.004));
           vec4 b = texture2D(uSea, mat2(0.8, 0.6, -0.6, 0.8) * p / 87.0 - uTime * vec2(0.011, 0.007));
           vec4 c = texture2D(uSea, p / 31.0 + uTime * vec2(0.028, 0.019));
+          #ifdef LITE
+          vec4 d = c;
+          #else
+          vec4 d = texture2D(uSea, mat2(0.28, 0.96, -0.96, 0.28) * p / 9.5 - uTime * vec2(0.05, 0.034));
+          #endif
           float near = 1.0 / (1.0 + eye * 0.0011);
-          vec2 chop = (a.rg - 0.5) * 0.36 + (b.rg - 0.5) * 0.34 + (c.rg - 0.5) * 0.4 * near;
+          vec2 chop = (a.rg - 0.5) * 0.36 + (b.rg - 0.5) * 0.34 + (c.rg - 0.5) * 0.4 * near + (d.rg - 0.5) * 0.3 * near * near;
           // Railgun blast: a ring runs outward and the water behind it is pressed flat.
           float blastFoam = 0.0; vec2 blast = vec2(0.0);
           for (int i = 0; i < ${SHOCKS}; i++) {
@@ -116,34 +127,50 @@ export class Ocean {
             N = normalize(N + vec3(texture2D(uSurface, k - e.xy).r - texture2D(uSurface, k + e.xy).r, 0.0, texture2D(uSurface, k + e.yx).r - texture2D(uSurface, k - e.yx).r) * 0.45);
           }
 
-          // Water body: large tonal drifts, then turquoise over the shoals.
-          float drift = cloudNoise(p * 0.0007 + 0.2), streak = texture2D(uSea, p * vec2(0.0016, 0.0044)).a;
-          vec3 body = mix(uDeep, uMid, smoothstep(0.3, 0.68, drift) * 0.9 + (a.b - 0.5) * 0.5);
-          float shoal = 0.0;
-          for (int i = 0; i < ${MAX_AREAS}; i++) {
-            float d = distance(p, uShoals[i].xy) / uShoals[i].z;
-            shoal = max(shoal, 1.0 - smoothstep(0.1, 1.15, d + (streak - 0.5) * 1.1 + (drift - 0.5) * 0.8));
-          }
-          // Beer-Lambert: light travels to the seabed and back, losing red, then green, then blue.
-          float depth = mix(70.0, 7.0 + 12.0 * (1.0 - streak), smoothstep(0.0, 1.0, shoal));
-          float down = depth * (1.0 + 1.0 / sqrt(1.0 - (1.0 - V.y * V.y) / 1.77));
-          vec3 clear = exp(-SIGMA * down);
-          float focus = caustics(p + N.xz * depth * 0.6) * exp(-depth * 0.06);
-          vec3 sand = vec3(0.4, 0.38, 0.32) * (0.55 + 0.8 * texture2D(uSea, p / 120.0).a);
-          body = mix(mix(body, uScatter, 0.5) * 0.8, body, 1.0 - exp(-depth * 0.045)) * (1.0 - clear * 0.6) + sand * clear * (0.5 + focus);
-          body += uScatter * 0.05 * smoothstep(0.55, 0.75, streak);
-
           float cloud = cloudLight(p);
           float lit = getShadowMask() * cloud;
+
+          // Water body: large tonal drifts of deep blue.
+          float drift = cloudNoise(p * 0.0007 + 0.2), streak = texture2D(uSea, p * vec2(0.0016, 0.0044)).a;
+          vec3 body = mix(uDeep, uMid, smoothstep(0.3, 0.68, drift) * 0.9 + (a.b - 0.5) * 0.5);
+          float here = -ground(p), depth = clamp(here, 0.2, 36.0);
+
+          // Clear water: follow the bent line of sight down to the seabed.
+          vec3 ray = refract(-V, normalize(vec3(N.x * 0.4, 1.0, N.z * 0.4)), 0.752);
+          vec2 q = p;
+          for (int i = 0; i < STEPS; i++) { q = p + ray.xz / -ray.y * depth; depth = mix(depth, max(-ground(q), 0.2), 0.55); }
+          vec3 clear = exp(-SIGMA * depth * (1.15 - 1.0 / ray.y));
+          vec3 seen = vec3(0.0);
+          if (clear.b > 0.015) {
+            float broad = texture2D(uSea, q / 71.0).a, patchy = texture2D(uSea, q / 19.0 + 0.4).a, grain = texture2D(uSea, q / 5.7).a;
+            #ifdef LITE
+            vec2 fall = vec2(0.0);
+            float focus = caustics(q + N.xz * 2.0) * 1.2 * exp(-depth * 0.045);
+            #else
+            vec2 e = vec2(4.0, 0.0), fall = vec2(ground(q - e.xy) - ground(q + e.xy), ground(q - e.yx) - ground(q + e.yx));
+            // Caustics sharpen near the surface and blur away with depth.
+            float focus = (caustics(q + N.xz * 2.0) * 0.8 + caustics(q * 2.6 + 11.0) * 0.55) * exp(-depth * 0.045);
+            #endif
+            float steep = length(fall) / 8.0;
+            vec3 bn = normalize(vec3(fall.x, 5.0, fall.y));
+            float reef = max(smoothstep(0.47, 0.56, broad * 0.6 + patchy * 0.42), smoothstep(0.35, 0.8, steep)) * smoothstep(1.2, 3.5, depth);
+            vec3 sand = vec3(0.72, 0.65, 0.5) * (0.78 + 0.36 * grain) * (0.94 + 0.06 * sin(dot(q, vec2(1.1, 0.7)) + patchy * 14.0));
+            vec3 coral = mix(vec3(0.1, 0.105, 0.05), mix(vec3(0.3, 0.17, 0.12), vec3(0.27, 0.25, 0.12), smoothstep(0.4, 0.6, broad)), smoothstep(0.4, 0.72, grain));
+            seen = mix(sand, coral, reef) * (0.3 * uHorizon + uSunColor * lit * (0.16 + 0.34 * focus) * max(dot(bn, L), 0.0)) * (1.0 - 0.35 * reef * (1.0 - grain));
+          }
+          float shallow = exp(-depth * 0.055);
+          body = mix(body, uScatter, shallow * 0.62) * (1.0 - clear * 0.72);
+          body += uScatter * 0.05 * smoothstep(0.55, 0.75, streak);
+
           float facing = dot(N, L);
 
           // Subsurface scattering: sun entering the back of a crest leaves through its thin top.
           float crest = clamp(swell.y * 0.35 * vCalm + (b.b - 0.45) * 1.6, 0.0, 1.5);
           float through = pow(clamp(dot(V, -normalize(L + N * 0.55)) * 0.5 + 0.5, 0.0, 1.0), 2.0);
-          vec3 glow = uScatter * uSunColor * (0.035 + 0.22 * through) * crest * lit;
+          vec3 glow = uScatter * uSunColor * (0.03 + 0.27 * through) * crest * lit * (1.0 + shallow);
           glow += uScatter * surface.g * (0.1 + 0.07 * lit * uSunColor); // aerated wake water
 
-          vec3 color = body * (0.52 + (0.16 + 0.3 * max(facing, 0.0)) * lit * uSunColor * 0.62) + glow;
+          vec3 color = body * (0.52 + (0.16 + 0.3 * max(facing, 0.0)) * lit * uSunColor * 0.62) + seen * clear + glow;
           color *= 1.0 - surface.b * 0.55;
 
           // Refraction: keels and platform legs seen through the surface, absorbed along the ray.
@@ -172,28 +199,31 @@ export class Ocean {
           // Sun glitter.
           vec3 H = normalize(L + V);
           vec3 sparkle = normalize(N + vec3(c.r - 0.5, 0.0, c.g - 0.5) * 0.5 * near);
-          float spec = pow(max(dot(sparkle, H), 0.0), 260.0) * 2.2 + pow(max(dot(N, H), 0.0), 36.0) * 0.05;
+          float spec = pow(max(dot(sparkle, H), 0.0), 260.0) * 1.8 + pow(max(dot(normalize(N + vec3(d.r - 0.5, 0.0, d.g - 0.5) * 0.7), H), 0.0), 1100.0) * 9.0 * near + pow(max(dot(N, H), 0.0), 36.0) * 0.05;
           color += uSunColor * spec * lit;
 
           // Foam: density from the map and from breaking crests, eaten away by procedural bubbles.
           vec2 fp = p + swell.xz * 0.5;
-          float bubbles = texture2D(uSea, fp / 23.0 + 0.13).a * 0.55 + texture2D(uSea, fp / 7.3).a * 0.3 + (1.0 - c.b) * 0.25;
-          float whitecap = smoothstep(0.7, 1.0, c.b * 0.5 + b.b * 0.42 + swell.y * 0.05) * smoothstep(0.4, 0.62, drift) * 0.42;
-          float density = max(max(surface.r, whitecap), max(residue * 0.8, blastFoam));
-          float foam = smoothstep(0.86 - density * 0.72, 1.2 - density * 0.6, bubbles) * smoothstep(0.02, 0.2, density) * 0.75;
+          // Four scales of bubbles, from torn sheets down to fizz.
+          float bubbles = texture2D(uSea, fp / 23.0 + 0.13).a * 0.46 + texture2D(uSea, fp / 7.3).a * 0.3 + (1.0 - c.b) * 0.22 + (1.0 - d.b) * 0.12;
+          float whitecap = smoothstep(0.7, 1.0, c.b * 0.5 + b.b * 0.42 + swell.y * 0.05) * smoothstep(0.4, 0.62, drift) * smoothstep(0.52, 0.66, d.b) * 0.5;
+          // Surf: sets of breakers roll up the beach and drain back through the rocks.
+          float roll = sin(here * 1.5 + uTime * 0.75 + broadNoise(p) * 9.0) * 0.5 + 0.5;
+          float surf = smoothstep(4.6, 0.4, here + (1.0 - roll) * 1.7) * (0.5 + 0.5 * roll) + smoothstep(1.1, 0.1, here) * 0.5;
+          float density = max(max(surface.r, whitecap), max(max(residue * 0.8, blastFoam), min(surf, 1.0)));
+          float foam = smoothstep(0.86 - density * 0.72, 1.2 - density * 0.6, bubbles) * smoothstep(0.02, 0.2, density) * 0.82;
           foam = clamp(foam + surface.r * surface.r * 0.5, 0.0, 1.0);
           vec3 foamColor = uHorizon * 0.5 + uSunColor * vec3(0.13, 0.145, 0.16) * lit * max(facing + 0.2, 0.3);
           color = mix(color, foamColor, foam * 0.9);
 
           // Water outside sensor range is darker; the edge of the theatre fades out.
           vec2 k = p / uBounds;
-          float seen = texture2D(uVision, k * 0.5 + 0.5).r;
-          color *= mix(0.6, 1.0, max(seen, smoothstep(1.0, 1.1, length(k)) * 0.0));
+          float sensed = texture2D(uVision, k * 0.5 + 0.5).r;
+          color *= mix(0.6, 1.0, max(sensed, smoothstep(1.0, 1.1, length(k)) * 0.0));
           color *= 1.0 - 0.45 * smoothstep(0.98, 1.12, length(k));
           gl_FragColor = vec4(color, 0.0); // alpha 0 marks water for screen-space reflections
         }`,
     });
-    this.shoals = material.uniforms.uShoals.value;
     this.mesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2, 256, 256), material);
     this.mesh.frustumCulled = false;
     this.mesh.receiveShadow = true;
@@ -201,8 +231,13 @@ export class Ocean {
     material.side = THREE.DoubleSide;
   }
 
-  /** Shoals are the only part of the sea bed that differs between battles. */
-  readonly shoals: THREE.Vector3[];
+  /** Cheaper water for slow phones: one ripple layer less and a simpler seabed. */
+  set lite(on: boolean) {
+    const m = this.mesh.material as THREE.ShaderMaterial;
+    if ('LITE' in m.defines === on) return;
+    m.defines = on ? { STEPS: 3, LITE: 1 } : { STEPS: 6 };
+    m.needsUpdate = true;
+  }
 
   shock(x: number, z: number, time: number): void {
     this.shocks.value[this.nextShock++ % SHOCKS].set(x, z, time);

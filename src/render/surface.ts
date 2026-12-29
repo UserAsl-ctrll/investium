@@ -96,6 +96,7 @@ export class SurfaceMap {
         void main() {
           float w = max(vWake.w, 0.01), v = abs(vWake.x) / w, fade = 1.0 - vWake.y;
           float arm = smoothstep(0.7, 0.9, v) * (1.0 - smoothstep(0.92, 1.0, v));
+          arm *= smoothstep(0.0, 0.07, vWake.y);
           arm *= 0.88 + 0.12 * sin(vWake.y * 150.0 - v * 14.0); // Kelvin wavelets along each arm
           float churn = 1.0 - smoothstep(0.12, 0.5, v);
           float foam = arm * pow(fade, 1.1) * 0.95 + churn * (pow(fade, 4.0) * 0.9 + 0.3 * fade);
@@ -125,7 +126,7 @@ export class SurfaceMap {
           float w = hb * (1.0 - taper);
           vec2 q = vShape.w > 0.5 ? abs(vP) - vec2(hl, hb) : vec2(abs(vP.x) - hl, y - w);
           float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0);
-          float skirt = exp(-max(d, 0.0) / (1.0 + 2.2 * s)) * (0.42 + 0.5 * s);
+          float skirt = exp(-max(d, 0.0) / (0.6 + 1.3 * s)) * (0.34 + 0.4 * s);
           float back = hl - vP.x;
           float arm = y - (hb * 0.25 + 0.2 * back);
           float bow = back > 0.0 && vShape.w < 0.5

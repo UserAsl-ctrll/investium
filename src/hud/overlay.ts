@@ -6,7 +6,7 @@ import type { CameraRig } from '../render/cameraRig';
 import type { Vessels } from '../render/vessels';
 import { TEAM_COLOR } from '../render/vessels';
 import { PLAYER, type Game } from '../game';
-import { strokeGlyph, UNIT_GLYPH } from './glyphs';
+import { COMMAND_GLYPH, strokeGlyph, UNIT_GLYPH } from './glyphs';
 
 const WHITE = '#eaf4ff';
 
@@ -18,6 +18,8 @@ export class Overlay {
   private v = new THREE.Vector3();
   box: { x0: number; y0: number; x1: number; y1: number } | null = null;
   hover: Unit | null = null;
+  /** Course being drawn with a finger from a ship. */
+  course: { x: number; y: number; target: Unit | null } | null = null;
   /** Mouse position, to preview area orders. */
   pointer: { x: number; y: number } | null = null;
 
@@ -169,6 +171,12 @@ export class Overlay {
       const w = base ? 84 * scale : Math.max(22, u.spec.length * 0.42) * scale, by = y + size * 0.5 + (base ? 13 : 5);
       c.fillStyle = 'rgba(8,24,48,.6)'; c.fillRect(px - w / 2 - 1, by - 1, w + 2, base ? 5 : 4);
       c.fillStyle = hp < 0.3 ? '#ffb14a' : enemy ? TEAM_COLOR[1] : '#a9d2f5'; c.fillRect(px - w / 2, by, w * hp, base ? 3 : 2);
+      // Main weapon: fills while it reloads, bright when ready.
+      if (selected && !base && u.cooldown.length) {
+        const ready = 1 - Math.min(1, u.cooldown[0] / u.spec.weapons[0].reload);
+        c.fillStyle = 'rgba(8,24,48,.6)'; c.fillRect(px - w / 2 - 1, by + 3, w + 2, 3);
+        c.fillStyle = ready > 0.99 ? '#ffe6a3' : 'rgba(255,214,140,.65)'; c.fillRect(px - w / 2, by + 3.5, w * ready, 2);
+      }
       if (base) {
         c.font = '500 11px Barlow, sans-serif'; c.textAlign = 'center'; c.fillStyle = color;
         c.fillText(`${Math.ceil(u.hp)}/${u.spec.hp}`, px, by - 4);
@@ -197,6 +205,14 @@ export class Overlay {
     // Area of the support call waiting for a target.
     const support = game.pending && game.pending in RULES.support ? RULES.support[game.pending as 'strike'] : null, m = this.pointer;
     if (support && m) { const g = this.rig.ground(m.x, m.y, this.w, this.h); if (g) this.ring(g.x, g.z, support.radius, 'rgba(255,230,160,.9)', 1.6, 0, 1, [6, 4]); }
+    if (this.course) {
+      const p = this.course, foe = p.target && p.target.team !== PLAYER, color = foe ? 'rgba(255,120,100,.95)' : 'rgba(230,243,255,.95)';
+      c.strokeStyle = color; c.lineWidth = 2; c.setLineDash([8, 6]); c.beginPath();
+      for (const u of selected) { const [ux, uz] = this.vessels.pose(u), [sx, sy] = this.project(ux, 0, uz); c.moveTo(sx, sy); c.lineTo(p.x, p.y); }
+      c.stroke(); c.setLineDash([]);
+      c.beginPath(); c.arc(p.x, p.y, 26, 0, 7); c.stroke();
+      strokeGlyph(c, foe ? COMMAND_GLYPH.attack : COMMAND_GLYPH.move, p.x, p.y - 52, 24, color);
+    }
     if (this.box) {
       const b = this.box;
       c.fillStyle = 'rgba(110,170,240,.14)'; c.strokeStyle = 'rgba(214,234,255,.9)'; c.lineWidth = 1;

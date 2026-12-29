@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 export const PAINT = {
-  hull: '#626a74', deck: '#5b5d61', deckDark: '#44484e', block: '#6b737d', light: '#878f98', mast: '#474f59', keel: '#7a3228',
+  hull: '#7b828b', deck: '#6b6a68', deckDark: '#4c4e51', block: '#838a93', light: '#9ba1a6', mast: '#59606a', keel: '#7a3228',
   dark: '#262d36', white: '#eef2f4', yellow: '#d6bb1e', red: '#c03a28', orange: '#d8661f', glass: '#16222f',
   stripe: '#c9dcf0',
 };
@@ -118,12 +118,62 @@ export class Kit {
     return this;
   }
 
-  /** Chamfered landing pad with a painted safety rim. */
-  pad(at: Vec3, r: number, rim = PAINT.yellow): this {
-    const spin = Math.PI / 8;
-    this.cylinder(at, r * 0.6, 1, PAINT.dark, r * 0.95, 8, [0, spin, 0]);
-    this.cylinder([at[0], at[1] + 0.9, at[2]], r, 0.35, rim, r, 8, [0, spin, 0]);
-    return this.cylinder([at[0], at[1] + 1.1, at[2]], r * 0.88, 0.25, PAINT.deckDark, r * 0.88, 8, [0, spin, 0]);
+  /** Framed landing pad: dark chamfered plate, thin rim, tapering underside. `size` is a radius or [length, width]. */
+  pad(at: Vec3, size: number | [number, number], rim = '#a99a3c'): this {
+    const [l, w] = typeof size === 'number' ? [size * 1.8, size * 1.8] : size, c = Math.min(l, w) * 0.24;
+    const ring = (k: number): [number, number][] => {
+      const x = l / 2 - k, z = w / 2 - k;
+      return [[-x, -z + c], [-x, z - c], [-x + c, z], [x - c, z], [x, z - c], [x, -z + c], [x - c, -z], [-x + c, -z]].map(([px, pz]) => [at[0] + px, at[2] + pz]);
+    };
+    this.slab(ring(0.5), at[1] - 0.35, 0.35, PAINT.dark).slab(ring(0), at[1], 0.28, rim);
+    return this.slab(ring(0.24), at[1] + 0.05, 0.27, PAINT.deckDark);
+  }
+
+  private prism(shape: [number, number][], depth: number): THREE.BufferGeometry {
+    return new THREE.ExtrudeGeometry(new THREE.Shape(shape.map(([x, y]) => new THREE.Vector2(x, y))), { depth, bevelEnabled: false });
+  }
+
+  /** Horizontal plate with any outline ([x, z] corners), standing on height `y`. */
+  slab(outline: [number, number][], y: number, h: number, side: string, top = side): this {
+    this.add(this.prism(outline.map(([x, z]) => [x, -z]), h).rotateX(-Math.PI / 2), side, this.place([0, y, 0]));
+    if (top === side) return this;
+    const cap = new THREE.ShapeGeometry(new THREE.Shape(outline.map(([x, z]) => new THREE.Vector2(x, -z)))).rotateX(-Math.PI / 2);
+    return this.add(cap, top, this.place([0, y + h + 0.03, 0]));
+  }
+
+  /** Upright plate with any profile ([x, y] corners), centred on `z`. */
+  wall(profile: [number, number][], z: number, thick: number, color: string): this {
+    return this.add(this.prism(profile, thick), color, this.place([0, 0, z - thick / 2]));
+  }
+
+  /** Single four-cornered face. */
+  quad(p: [Vec3, Vec3, Vec3, Vec3], color: string, flip = false): this {
+    const [a, b, c, d] = flip ? [p[3], p[2], p[1], p[0]] : p, g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([...a, ...d, ...c, ...a, ...c, ...b]), 3));
+    g.computeVertexNormals();
+    return this.add(g, color);
+  }
+
+  /** Square bar between two points. */
+  beam(a: Vec3, b: Vec3, w: number, color: string): this {
+    const from = new THREE.Vector3(...a), to = new THREE.Vector3(...b), l = from.distanceTo(to);
+    const m = new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(1, 0, 0), to.clone().sub(from).normalize()));
+    return this.add(new THREE.BoxGeometry(l, w, w), color, m.setPosition(from.add(to).multiplyScalar(0.5)));
+  }
+
+  /** Four-legged braced tower standing on `at`. */
+  lattice(at: Vec3, w: number, h: number, color = PAINT.mast): this {
+    const c: [number, number][] = [[1, 1], [1, -1], [-1, -1], [-1, 1]].map(([x, z]) => [at[0] + (x * w) / 2, at[2] + (z * w) / 2]);
+    c.forEach(([x, z], i) => {
+      const [nx, nz] = c[(i + 1) % 4];
+      this.beam([x, at[1], z], [x, at[1] + h, z], 0.35, color).beam([x, at[1], z], [nx, at[1] + h / 2, nz], 0.2, color).beam([nx, at[1] + h / 2, nz], [x, at[1] + h, z], 0.2, color);
+    });
+    return this;
+  }
+
+  /** Upright half-cylinder antenna, open side forward. */
+  shell(at: Vec3, r: number, h: number): this {
+    return this.add(new THREE.CylinderGeometry(r, r, h, 12, 1, true, Math.PI * 0.9, Math.PI * 0.9).translate(0, h / 2, 0), PAINT.mast, this.place(at));
   }
 
   /** Flat painted marking on a deck. */
@@ -155,7 +205,7 @@ export class Kit {
     for (const k of [1, -1]) {
       const order = (a: Vec3, b: Vec3): [Vec3, Vec3] => (k > 0 ? [a, b] : [b, a]);
       skin(quads((s) => order([s.x, s.y, k * s.deck], [s.x, knuckle(s), k * s.knuckle])), side);
-      skin(quads((s) => order([s.x, knuckle(s), k * s.knuckle], [s.x, bottom, k * s.water])), PAINT.deckDark);
+      skin(quads((s) => order([s.x, knuckle(s), k * s.knuckle], [s.x, bottom, k * s.water])), side);
       if (keel) skin(quads((s) => order([s.x, bottom, k * s.water], [s.x * 0.96, bottom - keel, k * s.water * 0.45])), PAINT.keel);
     }
     for (const [s, dir] of [[sections[0], -1], [sections.at(-1)!, 1]] as [Section, number][]) {
@@ -185,6 +235,12 @@ export class Kit {
   deckNumber(x: number, y: number, z: number, size: number, facing: Vec3 = [1, 0, 0]): this {
     const right = new THREE.Vector3(...facing);
     this.decals.push({ at: new THREE.Vector3(x, y + 0.2, z), right, up: new THREE.Vector3(right.z, 0, -right.x), size });
+    return this;
+  }
+
+  /** Hull number on an upright face; `side` 1 faces starboard, -1 port. */
+  number(at: Vec3, size: number, side: 1 | -1 = 1): this {
+    this.decals.push({ at: new THREE.Vector3(at[0], at[1], at[2] + side * 0.06), right: new THREE.Vector3(side, 0, 0), up: new THREE.Vector3(0, 1, 0), size });
     return this;
   }
 

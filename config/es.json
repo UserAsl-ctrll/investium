@@ -1,12 +1,14 @@
 {
   "Patrol corvette": "Corbeta de patrulla", "Scout and missile screen. Fast, shallow draft.": "Explora y frena misiles. Rápida y de poco calado.",
   "Railgun corvette": "Corbeta railgun", "Kills large hulls at long range. Must point its bow at the target.": "Destroza barcos grandes a larga distancia. Debe apuntar con la proa.",
+  "Air-defence frigate": "Fragata antiaérea", "Long radar. Shoots down missiles and drones for the ships around it.": "Radar de largo alcance. Derriba misiles y drones para los barcos de alrededor.",
+  "Attack submarine": "Submarino de ataque", "Nearly invisible until it fires. Torpedoes cannot be shot down.": "Casi invisible hasta que dispara. Los torpedos no se pueden derribar.",
   "Destroyer": "Destructor", "Missile salvos. Weak against point defence.": "Salvas de misiles. Débil contra la defensa cercana.",
   "Aircraft carrier": "Portaaviones", "Launches drone strikes far beyond gun range.": "Lanza drones mucho más allá del alcance de los cañones.",
   "Repair tender": "Buque taller", "Unarmed. Repairs every damaged ship nearby.": "Sin armas. Repara los barcos dañados que tenga cerca.",
   "Supply ship": "Buque de carga", "Unarmed cargo. Keep it alive.": "Carga sin armas. Protégelo.",
   "Motherbase": "Base", "Builds ships. Lose it and the battle is over.": "Construye barcos. Si la pierdes, se acabó.",
-  "patrol": "Patrulla", "destroyer": "Destructor", "railgun": "Railgun", "carrier": "Portaav.", "tender": "Taller",
+  "patrol": "Patrulla", "frigate": "Fragata", "submarine": "Submar.", "destroyer": "Destruct.", "railgun": "Railgun", "carrier": "Portaav.", "tender": "Taller",
 
   "First contact": "Primer contacto", "Three raiders are prowling near our waters. Find them with your sensors and sink them.": "Tres asaltantes rondan nuestras aguas. Localízalos con los sensores y húndelos.",
   "Black gold": "Oro negro", "Capture three resource rigs. They pay for the fleet: build ships at your motherbase and do not let the enemy take them back.": "Captura tres plataformas. Pagan la flota: construye barcos en tu base y no dejes que el enemigo las recupere.",
@@ -17,13 +19,17 @@
   "East": "Este", "West": "Oeste", "North": "Norte", "South": "Sur",
 
   "Armour": "Blindaje", "+12% hull": "+12% de casco", "Gunnery": "Artillería", "+12% gun and railgun damage": "+12% de daño de cañón y railgun",
-  "Ordnance": "Misiles", "+12% missile and drone damage": "+12% de daño de misiles y drones", "Engines": "Motores", "+8% speed and turning": "+8% de velocidad y giro",
+  "Ordnance": "Misiles", "+12% missile, torpedo and drone damage": "+12% de daño de misiles, torpedos y drones", "Engines": "Motores", "+8% speed and turning": "+8% de velocidad y giro",
   "Logistics": "Logística", "+12% income": "+12% de ingresos",
 
   "Strike": "Ataque", "Sweep": "Barrido", "Repair": "Reparar", "Missile strike on an area": "Lluvia de misiles sobre una zona", "Radar sweep: reveals an area": "Barrido de radar: revela una zona", "Emergency repair for ships in an area": "Reparación urgente en una zona",
   "Fleet": "Flota", "Base": "Base", "Pause": "Pausa", "Resume": "Seguir", "Cinema": "Cine", "Dusk": "Noche", "Day": "Día", "Sound": "Sonido", "Muted": "Silencio", "More": "Más", "Auto": "Auto", "Ultra": "Ultra", "High": "Alta", "Medium": "Media", "Low": "Baja",
   "Move": "Mover", "Attack": "Atacar", "Stop": "Parar", "Hold": "Fijar", "Patrol": "Patrullar", "Clear": "Soltar", "Wedge": "Cuña", "Box": "Bloque", "Diamond": "Diamante", "Echelon": "Escalón",
   "Attack-move": "Avanzar atacando", "Hold position": "Mantener posición", "Clear selection": "Quitar selección",
+  "Guns": "Cañones", "Railgun": "Railgun", "Missiles": "Misiles", "Drones": "Drones", "Torpedoes": "Torpedos",
+  "Engaging {0}": "Combate: {0}", "Operational": "Operativa", "Standing by": "En espera", "Holding position": "En posición", "Under way": "Navegando", "Advancing": "Avanzando", "On patrol": "De patrulla",
+  "Tap the sea twice": "Toca el mar dos veces", "Hold a ship, then drag": "Mantén un barco y arrastra", "Draw its course, or drop it on an enemy to attack": "Traza su rumbo, o suéltalo sobre un enemigo para atacar",
+  "Tap the ship strip": "Toca la tira de barcos", "Pick one ship. Again to go to it, hold to add it": "Elige un barco. Otra vez para ir a él, mantén para añadirlo", "Hold the sea, then drag": "Mantén el mar y arrastra",
   "Objective": "Objetivo", "Sensors": "Sensores", "Back to command": "Volver al mando", "Credits": "Créditos", "Contested": "En disputa", "Contact": "Contacto",
   "Speed": "Velocidad", "Salvo": "Salva", "Range": "Alcance", "Hull": "Casco", "Shipyard": "Astillero", "Convoy": "Destino",
   "Cancel and refund": "Cancelar y recuperar créditos",
@@ -54,7 +60,7 @@
   "Z X N, then click": "Z X N y clic", "Missile strike, radar sweep, emergency repair": "Misiles, barrido de radar, reparación",
   "Shift+1 to 9, then 1 to 9": "Mayús+1 a 9 y 1 a 9", "Assign and recall squads": "Guarda y llama escuadrones", "Arrows, middle drag, wheel": "Flechas, botón central, rueda",
   "Space": "Espacio", "Pause. You can still give orders": "Pausa. Puedes seguir dando órdenes", "Cinematic view / day and dusk": "Vista de cine / día y noche",
-  "Turquoise shoals slow heavy ships. Fog banks halve the distance at which ships are detected. Ships that sink enemies rank up and hit harder.": "Los bajos turquesa frenan a los barcos pesados. La niebla reduce a la mitad la detección. Los barcos que hunden enemigos ascienden y pegan más fuerte.",
+  "Turquoise shoals slow heavy ships. Islands block sight, guns and railguns. Fog banks halve the distance at which ships are detected. Ships that sink enemies rank up and hit harder.": "Los bajos turquesa frenan a los barcos pesados. Las islas tapan la vista, los cañones y el railgun. La niebla reduce a la mitad la detección. Los barcos que hunden enemigos ascienden y pegan más fuerte.",
 
   "Drag to move the camera. Pinch to zoom.": "Arrastra para mover la cámara. Pellizca para acercar.", "Use the arrows to move the camera and the wheel to zoom.": "Usa las flechas para mover la cámara y la rueda para acercar.",
   "Tap Fleet to select your warships.": "Toca Flota para seleccionar tus barcos de guerra.", "Press Fleet to select your warships.": "Pulsa Flota para seleccionar tus barcos de guerra.",

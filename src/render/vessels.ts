@@ -3,7 +3,7 @@ import type { Team, Unit, UnitType } from '../sim/types';
 import { SPECS, type World } from '../sim/world';
 import { angleDelta } from '../sim/geometry';
 import { buildModel, resourceRig, type Model } from '../models/ships';
-import type { Vec3 } from '../models/kit';
+import type { Decal, Vec3 } from '../models/kit';
 import { digitTexture, platingMaps } from './textures';
 import { waveHeight } from './glsl/shared';
 import type { Atmosphere } from './atmosphere';
@@ -11,7 +11,7 @@ import { hullMaterial } from './hullMaterial';
 
 export const HULL_LAYER = 1;
 export const TEAM_COLOR = ['#8fc4ff', '#ff5a46'] as const;
-const PAINT: { tint: string; accent: string }[] = [{ tint: '#ffffff', accent: '#3d78c2' }, { tint: '#b9aca6', accent: '#b5281c' }];
+const PAINT: { tint: string; accent: string }[] = [{ tint: '#ffffff', accent: '#8a9198' }, { tint: '#b9aca6', accent: '#b5281c' }];
 const CAPACITY = 48, DIGITS = 1400;
 
 interface Batch { model: Model; hull: THREE.InstancedMesh; parts: THREE.InstancedMesh[]; count: number }
@@ -144,21 +144,26 @@ export class Vessels {
     const aim = previous + angleDelta(previous, u.aim) * 0.12;
     this.turretAim.set(u.id, aim);
     batch.model.parts.forEach((p, n) => {
-      const off = p.motion === 'spin' ? -this.time * 0.9 - u.id : -Math.max(-p.arc, Math.min(p.arc, angleDelta(u.h, aim)));
+      const off = p.motion === 'spin' ? -this.time * 0.9 - u.id : p.motion === 'sweep' ? -0.75 + Math.sin(this.time * 0.35 + u.id) * 0.5 : -Math.max(-p.arc, Math.min(p.arc, angleDelta(u.h, aim)));
       this.local.makeRotationY(off).setPosition(...p.at);
       batch.parts[n].setMatrixAt(i, this.m.multiplyMatrices(this.poseMatrix, this.local));
+      if (p.decals) this.stencil(u, p.decals, this.m.clone());
     });
+    this.stencil(u, batch.model.decals, this.poseMatrix);
+    this.addLights(u, batch.model.height);
+  }
+
+  private stencil(u: Unit, decals: Decal[], on: THREE.Matrix4): void {
     const text = String(u.number).padStart(2, '0');
     const basis = new THREE.Matrix4();
-    for (const d of batch.model.decals) for (let k = 0; k < 2; k++) {
+    for (const d of decals) for (let k = 0; k < 2; k++) {
       if (this.digitCount >= DIGITS) break;
       const normal = new THREE.Vector3().crossVectors(d.right, d.up);
       const at = d.at.clone().addScaledVector(d.right, (k - 0.5) * d.size * 0.72).addScaledVector(normal, 0.05);
       basis.makeBasis(d.right, d.up, normal).scale(new THREE.Vector3(d.size, d.size, d.size)).setPosition(at);
-      this.digits.setMatrixAt(this.digitCount, this.m.multiplyMatrices(this.poseMatrix, basis));
+      this.digits.setMatrixAt(this.digitCount, this.m.multiplyMatrices(on, basis));
       this.digitIndex.setX(this.digitCount++, Number(text[k]));
     }
-    this.addLights(u, batch.model.height);
   }
 
   private addLights(u: Unit, height: number): void {

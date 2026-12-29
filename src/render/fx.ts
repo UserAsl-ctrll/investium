@@ -24,6 +24,8 @@ export class Effects {
   calm = false;
   /** 0..1 pulse for the lens after a heavy hit. */
   aberration = 0;
+  /** Where breakers hit land. */
+  shore: { x: number; z: number }[] = [];
   onBlast: (x: number, y: number, z: number) => void = () => {};
   onChurn: (x: number, z: number, radius: number, strength: number) => void = () => {};
   private geometry = new THREE.InstancedBufferGeometry();
@@ -144,7 +146,7 @@ export class Effects {
     if (e.kind === 'fire') {
       const u = world.units.get(e.unit);
       if (!u) return;
-      const at = this.vessels.muzzle(u, e.weapon);
+      const at = this.vessels.muzzle(u, e.weapon === 'torpedo' ? 'missile' : e.weapon);
       const c = Math.cos(e.aim), s = Math.sin(e.aim);
       if (e.weapon === 'rail') {
         const to = new THREE.Vector3(e.tx, 7, e.tz);
@@ -159,6 +161,8 @@ export class Effects {
       } else if (e.weapon === 'gun') {
         this.spawn({ x: at.x, y: at.y, z: at.z, vx: c * 10, vz: s * 10, life: 0.12, from: 3, to: 5, color: COLORS.flash, glow: 1 });
         this.spawn({ x: at.x, y: at.y, z: at.z, vx: c * 14, vz: s * 14, life: 1, from: 1.4, to: 4.5, color: COLORS.steam, glow: 0 });
+      } else if (e.weapon === 'torpedo') {
+        this.splash(at.x, at.z, 0.8);
       } else if (e.weapon === 'missile') {
         this.spawn({ x: at.x, y: at.y, z: at.z, life: 0.4, from: 5, to: 9, color: COLORS.flash, glow: 1 });
         this.burst(12, at.x, at.y, at.z, 12, 8, () => ({ life: 2 + Math.random(), from: 2, to: 8, color: COLORS.steam, glow: 0 }));
@@ -193,6 +197,15 @@ export class Effects {
     if (burning) this.spawn({ x: px + Math.random() * 3, y, z: pz, vy: 7, life: 0.6, from: 2.6 * k, to: 1.2, color: COLORS.fire, glow: 1 });
   }
 
+  /** Light spray where the swell meets platform legs and beaches. */
+  private surf(world: World): void {
+    const throwUp = (x: number, z: number, up: number) => this.burst(3, x, 0.6, z, 4, up, () => ({ life: 0.9 + Math.random() * 0.4, from: 0.5, to: 2.4, color: COLORS.water, glow: 0, gravity: 15 }));
+    if (this.shore.length && Math.random() < 0.6) { const s = this.shore[Math.floor(Math.random() * this.shore.length)]; throwUp(s.x, s.z, 6); }
+    for (const u of world.units.values()) if (u.type === 'base' && Math.random() < 0.3)
+      throwUp(u.x + (Math.random() < 0.5 ? -38 : 38) + (Math.random() - 0.5) * 24, u.z + (Math.random() < 0.5 ? -40 : 40), 5);
+    if (world.points.length && Math.random() < 0.25) { const p = world.points[Math.floor(Math.random() * world.points.length)]; throwUp(p.x + 8, p.z - 6, 3); }
+  }
+
   update(world: World, seen: (u: Unit) => boolean, now: number, alpha: number, dt: number): void {
     this.now = this.uniforms.uNow.value = now;
     this.shake *= Math.exp(-dt * 5);
@@ -203,8 +216,13 @@ export class Effects {
 
     const counts = { shell: 0, missile: 0, drone: 0 };
     const meshes = { shell: this.shells, missile: this.missiles, drone: this.drones };
+    if (emit) this.surf(world);
     const m = new THREE.Matrix4(), e = new THREE.Euler(0, 0, 0, 'YZX');
     for (const p of world.projectiles) {
+      if (p.kind === 'torpedo') { // only its bubbles reach the surface
+        if (emit && p.delay <= 0) for (let i = 0; i < 2; i++) this.spawn({ x: p.x - Math.cos(p.h) * i * 1.5, y: 0.5, z: p.z - Math.sin(p.h) * i * 1.5, life: 2.6, from: 1, to: 2.6, color: COLORS.water, glow: 0 });
+        continue;
+      }
       if (p.delay > 0 || counts[p.kind] >= SHOTS) continue;
       const x = p.px + (p.x - p.px) * alpha, z = p.pz + (p.z - p.pz) * alpha, y = altitude(p);
       const tilt = p.kind === 'shell' ? Math.cos((p.age / p.flight) * Math.PI) * 0.3 : p.kind === 'missile' ? 0.5 * Math.max(0, 1 - p.age) : 0;

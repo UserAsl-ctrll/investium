@@ -102,6 +102,7 @@ export class Sound {
     if (e.kind === 'fire') {
       if (e.weapon === 'gun' && this.ready('gun', 0.07)) this.burst(1900, 240, 0.16, 0.22 * level);
       if (e.weapon === 'missile' && this.ready('missile', 0.15)) this.burst(900, 2600, 1.1, 0.2 * level);
+      if (e.weapon === 'torpedo' && this.ready('torpedo', 0.3)) { this.burst(520, 90, 0.9, 0.3 * level); this.tone(140, 60, 0.5, 0.12 * level); }
       if (e.weapon === 'drone' && this.ready('drone', 0.3)) this.tone(110, 240, 1.4, 0.06 * level, 'sawtooth');
       if (e.weapon === 'rail' && this.ready('rail', 0.1)) { this.tone(1900, 70, 0.5, 0.2 * level, 'sawtooth'); this.burst(5200, 180, 0.8, 0.5 * level); this.tone(74, 24, 1.3, 0.55 * level); this.burst(420, 60, 1.9, 0.16 * level, 0.28); }
     } else if (e.kind === 'impact' && this.ready('impact', 0.06)) this.burst(e.hit ? 1100 : 2400, 90, 0.35 + e.power * 0.2, 0.22 * level * Math.min(2, e.power));

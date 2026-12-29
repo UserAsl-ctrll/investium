@@ -136,6 +136,13 @@ const hud = new Hud({
   formation: (f) => { game.setFormation(f); sound.ui(); },
   cancel: (i) => game.world.cancelBuild(PLAYER, i),
   pick: (ids) => game.select(ids.map((id) => game.world.units.get(id)!).filter(Boolean)),
+  ship: (id, add) => {
+    const u = game.world.units.get(id);
+    if (!u) return;
+    if (add) { if (game.selection.has(id)) game.selection.delete(id); else game.select([u], true); }
+    else if (game.selection.size === 1 && game.selection.has(id)) { rig.goal.x = u.x; rig.goal.z = u.z; }
+    else game.select([u]);
+  },
   fleet: () => game.selectFleet(), base: () => { game.selectBase(); const b = game.selected()[0]; if (b) { rig.goal.x = b.x; rig.goal.z = b.z; } },
   pause: togglePause, cinema: () => cinema(),
   sky: () => hud.label('sky', t(stage.toggleSky() === 'day' ? 'Dusk' : 'Day')),

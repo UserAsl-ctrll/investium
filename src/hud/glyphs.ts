@@ -3,6 +3,8 @@ import type { FormationName, UnitType } from '../sim/types';
 /** Vector symbols on a 24×24 grid, shared by the canvas overlay, the radar and the DOM panels. */
 export const UNIT_GLYPH: Record<UnitType, string> = {
   patrol: 'M4 16 12 8 20 16',
+  frigate: 'M4 14 12 6 20 14M12 6V20',
+  submarine: 'M3 15A4 4 0 0 1 7 11H17A4 4 0 0 1 17 19H7A4 4 0 0 1 3 15ZM10 11V6H14V11',
   railgun: 'M4 12 12 4 20 12M4 18H20',
   destroyer: 'M5 5H19V19H5Z',
   carrier: 'M4 9 12 2 20 9M4 15 12 8 20 15M12 14 17 19 12 24 7 19Z',

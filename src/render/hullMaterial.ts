@@ -41,19 +41,19 @@ export function hullMaterial(tint: string, maps: PlatingMaps, atmosphere: Atmosp
         float grime = triplanar(w, 0.031), fine = triplanar(w, 0.19);
         float along = mix(vShip.x, vShip.z, step(w.z, w.x));
         float streak = texture2D(uSea, vec2(along * 0.16, y * 0.012)).a;
-        float wet = uWaterline * smoothstep(1.7 + fine, 0.3, y);
+        float wet = uWaterline * smoothstep(1.3 + fine, 0.2, y);
         float salt = wall * smoothstep(0.5, 0.68, streak) * (0.35 + 0.65 * uWaterline * smoothstep(9.0, 1.5, y));
         float rust = wall * uWaterline * smoothstep(0.44, 0.6, fine * 0.6 + streak * 0.45) * smoothstep(3.2, 0.6, y);
         float chip = smoothstep(0.66, 0.7, triplanar(w, 0.61)) * smoothstep(0.5, 0.62, grime);
-        diffuseColor.rgb *= mix(0.84, 1.14, smoothstep(0.3, 0.65, grime));
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.62, 0.65, 0.66), salt * 0.1);
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.2, 0.075, 0.028), clamp(rust, 0.0, 1.0) * 0.16);
+        diffuseColor.rgb *= mix(0.94, 1.06, smoothstep(0.3, 0.65, grime));
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.62, 0.65, 0.66), salt * 0.06);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.2, 0.075, 0.028), clamp(rust, 0.0, 1.0) * 0.1);
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.55, 0.57, 0.58), chip * 0.07);
-        diffuseColor.rgb *= 1.0 - 0.45 * wet;`)
+        diffuseColor.rgb *= 1.0 - 0.28 * wet;`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
         roughnessFactor = clamp(roughnessFactor + salt * 0.2 + rust * 0.25 - chip * 0.08 - wet * 0.45, 0.12, 1.0);`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-        totalEmissiveRadiance += diffuseColor.rgb * uSunColor * uWaterline * wall * exp(-max(y, 0.0) * 0.16) * 0.3 * caustics(vSite.xz * 1.7 + y * 1.3);`);
+        totalEmissiveRadiance += diffuseColor.rgb * uSunColor * uWaterline * wall * exp(-max(y, 0.0) * 0.16) * 0.09 * caustics(vSite.xz * 1.7 + y * 1.3);`);
   };
   m.customProgramCacheKey = () => 'hull';
   return m;

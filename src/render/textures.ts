@@ -84,15 +84,16 @@ export function digitTexture(): THREE.Texture {
     9: [[[l, b], [r - c, b], [r, b - c], [r, t + c], [r - c, t], [l + c, t], [l, t + c], [l, m - c], [l + c, m], [r, m]]],
   };
   ctx.lineWidth = 17; ctx.lineJoin = 'bevel'; ctx.lineCap = 'butt'; ctx.strokeStyle = '#fff';
-  for (let d = 0; d < 10; d++) {
+  // A dark offset copy under each digit makes the number read as raised lettering.
+  for (const [shade, off] of [['#23282e', 7], ['#fff', 0]] as const) { ctx.strokeStyle = shade; for (let d = 0; d < 10; d++) {
     for (const line of P[d]) {
       ctx.beginPath();
-      line.forEach(([x, y], i) => (i ? ctx.lineTo(d * W + x, y) : ctx.moveTo(d * W + x, y)));
+      line.forEach(([x, y], i) => (i ? ctx.lineTo(d * W + x + off, y + off) : ctx.moveTo(d * W + x + off, y + off)));
       ctx.stroke();
     }
     // Stencil bridges.
     if ([0, 3, 6, 8, 9].includes(d)) { ctx.clearRect(d * W + 45, 10, 6, 28); ctx.clearRect(d * W + 45, 106, 6, 28); }
-  }
+  } }
   const tex = new THREE.CanvasTexture(ctx.canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 8;

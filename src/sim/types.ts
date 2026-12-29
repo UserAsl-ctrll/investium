@@ -1,7 +1,7 @@
 export type Team = 0 | 1;
-export type UnitType = 'patrol' | 'railgun' | 'destroyer' | 'carrier' | 'tender' | 'freighter' | 'base';
+export type UnitType = 'patrol' | 'frigate' | 'railgun' | 'destroyer' | 'submarine' | 'carrier' | 'tender' | 'freighter' | 'base';
 export type SupportKind = 'strike' | 'sweep' | 'repair';
-export type WeaponKind = 'gun' | 'rail' | 'missile' | 'drone';
+export type WeaponKind = 'gun' | 'rail' | 'missile' | 'drone' | 'torpedo';
 export type FormationName = 'wedge' | 'box' | 'diamond' | 'echelon';
 export type DifficultyName = 'recruit' | 'officer' | 'admiral';
 
@@ -12,6 +12,8 @@ export interface WeaponSpec {
 export interface UnitSpec {
   name: string; role: string; cost: number; buildTime: number; fleet: number;
   hp: number; speed: number; accel: number; turn: number; length: number; beam: number;
+  /** Share of the enemy sensor range at which it is detected. Missing means 1. */
+  signature?: number;
   sensor: number; deepDraft: boolean; firstNumber: number; weapons: WeaponSpec[];
   pd?: { range: number; reload: number; chance: number };
   repair?: { range: number; rate: number };
@@ -42,7 +44,7 @@ export interface Unit {
 }
 
 export interface Projectile {
-  id: number; team: Team; kind: 'shell' | 'missile' | 'drone';
+  id: number; team: Team; kind: 'shell' | 'missile' | 'drone' | 'torpedo';
   x: number; z: number; px: number; pz: number; h: number;
   sx: number; sz: number; tx: number; tz: number;
   target: number; owner: number; damage: number; speed: number;
@@ -54,7 +56,7 @@ export interface Projectile {
 export interface Area { x: number; z: number; r: number }
 /** Everything that makes one battlefield different from another. Units are [class, x, z]. */
 export interface Fleet { base?: [number, number]; units: [UnitType, number, number][] }
-export interface Theatre { sector: Area & { name: string }; points: (Area & { name: string })[]; shoals: Area[]; fog: Area[]; fleets: Fleet[] }
+export interface Theatre { sector: Area & { name: string }; points: (Area & { name: string })[]; shoals: Area[]; islands: Area[]; fog: Area[]; fleets: Fleet[] }
 
 /** What the player must do. A side that loses its motherbase always loses. */
 export type Goal =

@@ -3,7 +3,7 @@ import { RULES, SPECS, type World } from './world';
 import { dist } from './geometry';
 import { orderGroup } from './formation';
 
-const WANTED: [UnitType, number][] = [['patrol', 3], ['destroyer', 4], ['railgun', 3], ['carrier', 1], ['tender', 1]];
+const WANTED: [UnitType, number][] = [['patrol', 3], ['destroyer', 4], ['frigate', 1.5], ['railgun', 3], ['submarine', 1], ['carrier', 1], ['tender', 1]];
 
 /** Enemy commander: builds a balanced fleet, scouts for income, attacks in waves and falls back when beaten. */
 export class Commander {

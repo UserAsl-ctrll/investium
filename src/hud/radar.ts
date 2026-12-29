@@ -34,6 +34,8 @@ export class Radar {
     c.strokeStyle = 'rgba(170,205,245,.2)';
     for (const k of [0.33, 0.66]) { ellipse(k); c.stroke(); }
     c.beginPath(); c.moveTo(0, h / 2); c.lineTo(w, h / 2); c.moveTo(w / 2, 0); c.lineTo(w / 2, h); c.stroke();
+    c.fillStyle = 'rgba(196,205,170,.75)';
+    for (const i of game.world.setup.theatre.islands) { c.beginPath(); c.ellipse(...at(i.x, i.z), (i.r / ru) * (w / 2.06), (i.r / rv) * (h / 2.06), 0, 0, 7); c.fill(); }
     const a = time * 0.9;
     c.beginPath(); c.moveTo(w / 2, h / 2); c.lineTo(w / 2 + Math.cos(a) * w, h / 2 + Math.sin(a) * h); c.strokeStyle = 'rgba(190,225,255,.35)'; c.stroke();
     const { goal } = game.world.setup;

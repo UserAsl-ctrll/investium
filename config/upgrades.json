@@ -3,7 +3,7 @@
   "tracks": {
     "hull": {"name": "Armour", "effect": "+12% hull", "step": 0.12},
     "guns": {"name": "Gunnery", "effect": "+12% gun and railgun damage", "step": 0.12},
-    "ordnance": {"name": "Ordnance", "effect": "+12% missile and drone damage", "step": 0.12},
+    "ordnance": {"name": "Ordnance", "effect": "+12% missile, torpedo and drone damage", "step": 0.12},
     "engines": {"name": "Engines", "effect": "+8% speed and turning", "step": 0.08},
     "logistics": {"name": "Logistics", "effect": "+12% income", "step": 0.12}
   }

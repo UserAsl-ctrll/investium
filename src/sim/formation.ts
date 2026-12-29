@@ -30,7 +30,7 @@ export function slots(shape: FormationName, n: number): [number, number][] {
   return out;
 }
 
-const VAN: Record<UnitType, number> = { patrol: 0, destroyer: 1, railgun: 2, carrier: 3, tender: 4, freighter: 4, base: 5 };
+const VAN: Record<UnitType, number> = { patrol: 0, frigate: 1, destroyer: 1, submarine: 1, railgun: 2, carrier: 3, tender: 4, freighter: 4, base: 5 };
 
 /** Sends a group to a point in formation, all at the pace of the slowest ship. */
 export function orderGroup(

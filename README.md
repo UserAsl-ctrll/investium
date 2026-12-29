@@ -15,7 +15,7 @@ npm run build    # static site in dist/, runs from any host or folder
 |---|---|
 | `config/` | Balance, rules and map as JSON. Tune the game here without touching code |
 | `src/sim/` | Deterministic simulation at 30 Hz. No Three.js, no DOM, so it can be tested and replayed |
-| `src/models/` | `kit.ts` is the hard-surface modelling kit, `ships.ts` the ships |
+| `src/models/` | `kit.ts` is the hard-surface modelling kit, `heroes.ts` the carrier, railgun corvette and destroyer, `ships.ts` the rest |
 | `src/render/` | GPU layers and frame order (`stage.ts`) |
 | `src/hud/` | DOM panels, vector overlay and sensor map |
 | `src/input/`, `src/audio.ts`, `src/game.ts` | Controls, synthesised sound, the player's session |
@@ -50,7 +50,7 @@ The compiler reports any step you miss, except the `BUILDABLE` list.
 | `config/rules.json` | Economy, support calls and veteran grades |
 | `config/es.json` | Spanish, keyed by the English text in the code |
 
-**Add a mission:** append an entry to `campaign.json` and its name and brief to `es.json`. Goals: `sink`, `rigs`, `escort`, `survive`, `sector`, `raze` (`src/sim/goals.ts`). A battlefield may have up to 6 shoals and 6 fog banks. `npm test` plays every mission to the end and fails if a Spanish text is missing.
+**Add a mission:** append an entry to `campaign.json` and its name and brief to `es.json`. Goals: `sink`, `rigs`, `escort`, `survive`, `sector`, `raze` (`src/sim/goals.ts`). A battlefield may have up to 6 shoals, 6 islands and 6 fog banks. Reefs, islands and sea bed all come from one function, `elevation()` in `src/sim/terrain.ts`. `npm test` plays every mission to the end and fails if a Spanish text is missing.
 
 Progress is kept on the device (`src/progress.ts`, one `localStorage` key).
 

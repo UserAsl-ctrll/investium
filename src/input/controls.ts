@@ -14,13 +14,15 @@ export class Controls {
   private pinch = 0;
   private hold = 0;
   private mouse = { x: -1, y: -1 };
-  private lastTap = { id: 0, time: 0 };
+  private lastTap = { id: 0, time: 0, x: 0, y: 0 };
+  /** Camera speed in px/s, so a flick keeps gliding. */
+  private glide = { x: 0, y: 0, at: 0 };
 
   constructor(private view: HTMLCanvasElement, private rig: CameraRig, private overlay: Overlay, radar: Radar, private game: () => Game, actions: KeyActions) {
     view.addEventListener('pointerdown', (e) => this.onDown(e));
     addEventListener('pointermove', (e) => this.onMove(e));
     addEventListener('pointerup', (e) => this.onUp(e));
-    addEventListener('pointercancel', (e) => { this.pointers.delete(e.pointerId); this.down = null; this.overlay.box = null; });
+    addEventListener('pointercancel', (e) => { this.pointers.delete(e.pointerId); this.down = null; this.overlay.box = this.overlay.course = null; });
     document.addEventListener('pointerleave', () => { this.mouse.x = -1; });
     addEventListener('contextmenu', (e) => e.preventDefault());
     view.addEventListener('wheel', (e) => {
@@ -52,13 +54,18 @@ export class Controls {
   private onDown(e: PointerEvent): void {
     if (!this.enabled || this.rig.chase) return;
     this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    if (this.pointers.size === 2) { this.down = null; this.overlay.box = null; this.pinch = this.spread(); return; }
+    this.glide.x = this.glide.y = 0;
+    if (this.pointers.size === 2) { this.down = null; this.overlay.box = this.overlay.course = null; this.pinch = this.spread(); return; }
     this.down = { x: e.clientX, y: e.clientY, button: e.button, moved: false, touch: e.pointerType === 'touch' };
     clearTimeout(this.hold);
-    // Touch: hold still, then drag, to draw a selection box.
+    // Touch: hold still, then drag. From a ship it draws a course, from open sea a selection box.
     if (this.down.touch) this.hold = window.setTimeout(() => {
       if (!this.down || this.down.moved || this.pointers.size !== 1) return;
-      this.overlay.box = { x0: this.down.x, y0: this.down.y, x1: this.down.x, y1: this.down.y };
+      const game = this.game(), ship = this.overlay.pick(this.down.x, this.down.y, game, 18);
+      if (ship?.team === PLAYER && ship.type !== 'base') {
+        if (!game.selection.has(ship.id)) game.select([ship]);
+        this.overlay.course = { x: this.down.x, y: this.down.y, target: null };
+      } else this.overlay.box = { x0: this.down.x, y0: this.down.y, x1: this.down.x, y1: this.down.y };
       navigator.vibrate?.(18);
     }, 320);
     this.view.setPointerCapture(e.pointerId);
@@ -78,7 +85,7 @@ export class Controls {
     if (e.pointerType === 'mouse') { this.mouse = { x: e.clientX, y: e.clientY }; this.overlay.pointer = this.mouse; }
     const p = this.pointers.get(e.pointerId);
     if (!this.enabled) return;
-    if (!p) { this.overlay.hover = e.pointerType === 'mouse' && e.target === this.view ? this.overlay.pick(e.clientX, e.clientY, this.game(), 6) : null; return; }
+    if (!p) { this.overlay.hover = e.pointerType === 'mouse' && e.target === this.view ? this.overlay.pick(e.clientX, e.clientY, this.game(), 6) : null; this.view.style.cursor = this.overlay.hover?.team === 1 && this.game().selection.size ? 'crosshair' : ''; return; }
     const dx = e.clientX - p.x, dy = e.clientY - p.y;
     p.x = e.clientX; p.y = e.clientY;
     if (this.pointers.size === 2) {
@@ -91,8 +98,14 @@ export class Controls {
     if (!d) return;
     if (!d.moved && Math.hypot(e.clientX - d.x, e.clientY - d.y) > (d.touch ? 10 : 5)) d.moved = true;
     if (!d.moved) return;
-    if (this.overlay.box) { this.overlay.box.x1 = e.clientX; this.overlay.box.y1 = e.clientY; }
-    else if (d.touch || d.button === 1) this.drag(dx, dy);
+    if (this.overlay.course) this.overlay.course = { x: e.clientX, y: e.clientY, target: this.overlay.pick(e.clientX, e.clientY, this.game(), 26) };
+    else if (this.overlay.box) { this.overlay.box.x1 = e.clientX; this.overlay.box.y1 = e.clientY; }
+    else if (d.touch || d.button === 1) {
+      this.drag(dx, dy);
+      const g = this.glide, gap = Math.max(8, e.timeStamp - g.at);
+      g.at = e.timeStamp;
+      g.x += ((dx / gap) * 1000 - g.x) * 0.4; g.y += ((dy / gap) * 1000 - g.y) * 0.4;
+    }
     else if (d.button === 0) this.overlay.box = { x0: d.x, y0: d.y, x1: e.clientX, y1: e.clientY };
   }
 
@@ -102,6 +115,16 @@ export class Controls {
     this.down = null;
     if (!d || !this.enabled) return;
     const game = this.game();
+    clearTimeout(this.hold);
+    // A finger that rested before lifting meant to stop, not to throw.
+    if (!d.moved || !d.touch || e.timeStamp - this.glide.at > 60) this.glide.x = this.glide.y = 0;
+    const { course } = this.overlay;
+    if (course) {
+      this.overlay.course = null;
+      const g = this.at(e);
+      if (d.moved && g) game.orderAt(g.x, g.z, course.target?.team === PLAYER ? null : course.target);
+      return;
+    }
     if (this.overlay.box) {
       const units = this.overlay.inBox(game);
       if (units.length || (!e.shiftKey && !d.touch)) game.select(units, e.shiftKey);
@@ -109,7 +132,7 @@ export class Controls {
       return;
     }
     if (d.moved && d.button !== 2) return;
-    const unit = this.overlay.pick(e.clientX, e.clientY, game, d.touch ? 22 : 12), ground = this.at(e);
+    const unit = this.overlay.pick(e.clientX, e.clientY, game, d.touch ? (game.selection.size ? 28 : 22) : 12), ground = this.at(e);
     if (d.button === 2 || (d.button === 0 && game.pending)) {
       if (d.button === 2 || ground) game.orderAt(ground?.x ?? 0, ground?.z ?? 0, unit, e.shiftKey, d.button === 2 ? null : game.pending);
       return;
@@ -117,10 +140,15 @@ export class Controls {
     if (d.button !== 0) return;
     if (unit?.team === PLAYER) {
       const twice = this.lastTap.id === unit.id && e.timeStamp - this.lastTap.time < 350;
-      this.lastTap = { id: unit.id, time: e.timeStamp };
+      this.lastTap = { id: unit.id, time: e.timeStamp, x: e.clientX, y: e.clientY };
       if (twice) game.select(game.own().filter((u) => { const [x, y] = this.overlay.project(u.x, 0, u.z); return u.type === unit.type && x > 0 && y > 0 && x < innerWidth && y < innerHeight; }));
       else game.select([unit], e.shiftKey);
-    } else if (d.touch && game.selection.size && ground) game.orderAt(ground.x, ground.z, unit);
+    } else if (d.touch && game.selection.size && ground) {
+      // A second tap on the same spot turns the move into an advance that fights on the way.
+      const last = this.lastTap, twice = !last.id && e.timeStamp - last.time < 380 && Math.hypot(e.clientX - last.x, e.clientY - last.y) < 36;
+      this.lastTap = { id: 0, time: twice ? 0 : e.timeStamp, x: e.clientX, y: e.clientY };
+      game.orderAt(ground.x, ground.z, unit, false, twice ? 'attack' : null);
+    }
     else if (!e.shiftKey) game.select([]);
   }
 
@@ -133,6 +161,8 @@ export class Controls {
       if (mx < edge) x--; else if (mx > innerWidth - edge) x++;
       if (my < edge) z--; else if (my > innerHeight - edge) z++;
     }
+    const g = this.glide;
+    if (!this.down && Math.hypot(g.x, g.y) > 12) { this.drag(g.x * dt, g.y * dt); g.x *= Math.exp(-dt * 4.5); g.y *= Math.exp(-dt * 4.5); }
     const s = this.rig.goal.dist * 0.75 * dt;
     if (x || z) this.rig.panScreen(x * s, z * s);
   }

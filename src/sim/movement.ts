@@ -1,23 +1,26 @@
 import type { Unit } from './types';
-import { MAP, RULES, type World } from './world';
+import { direct } from './combat';
+import { MAP, RULES, shoreGap, type World } from './world';
 import { angleDelta, clamp, dist, inside, turnToward } from './geometry';
+import { blocked, course, offshore } from './terrain';
 
 /** Where the unit wants to go this tick, or null to stop. */
 function destination(world: World, u: Unit): { x: number; z: number; pace: number } | null {
   const o = u.order;
   if (o.kind === 'idle' || o.kind === 'hold') return null;
-  const reach = u.spec.weapons[0]?.range ?? 0;
+  const reach = u.spec.weapons[0]?.range ?? 0, { islands } = world.setup.theatre;
+  const clear = (t: Unit) => !direct(u.spec.weapons[0]) || !blocked(islands, u.x, u.z, t.x, t.z);
 
   if (o.kind === 'attack') {
     const t = world.units.get(o.target);
     if (!t || !t.seen) { u.order = u.queue.shift() ?? { kind: 'idle' }; return null; }
-    if (dist(u.x, u.z, t.x, t.z) < reach * 0.85) return null;
+    if (dist(u.x, u.z, t.x, t.z) < reach * 0.85 && clear(t)) return null;
     return { x: t.x, z: t.z, pace: u.spec.speed };
   }
   // On attack-move and patrol, stop to fight whatever the main weapon can reach.
   if (o.kind !== 'move' && u.target) {
     const t = world.units.get(u.target);
-    if (t && dist(u.x, u.z, t.x, t.z) < reach * 0.9) return null;
+    if (t && dist(u.x, u.z, t.x, t.z) < reach * 0.9 && clear(t)) return null;
   }
   if (dist(u.x, u.z, o.x, o.z) < 14 + u.spec.length * 0.12) {
     if (o.kind === 'patrol') u.order = { ...o, x: o.bx, z: o.bz, bx: o.x, bz: o.z };
@@ -28,7 +31,7 @@ function destination(world: World, u: Unit): { x: number; z: number; pace: numbe
 }
 
 export function moveUnits(world: World, dt: number): void {
-  const units = [...world.units.values()];
+  const units = [...world.units.values()], { islands } = world.setup.theatre;
   for (const u of units) {
     u.px = u.x; u.pz = u.z; u.ph = u.h;
     if (u.type === 'base') continue;
@@ -38,8 +41,7 @@ export function moveUnits(world: World, dt: number): void {
     let wantHeading = u.h;
     if (goal) {
       const d = dist(u.x, u.z, goal.x, goal.z);
-      let dx = (goal.x - u.x) / d;
-      let dz = (goal.z - u.z) / d;
+      let [dx, dz] = course(islands, u.x, u.z, goal.x, goal.z, shoreGap(u));
       // Steer around neighbours before hulls get close.
       for (const v of units) {
         if (v === u) continue;
@@ -93,6 +95,7 @@ export function moveUnits(world: World, dt: number): void {
     }
   }
   for (const u of units) {
+    if (u.type !== 'base') Object.assign(u, offshore(islands, u.x, u.z, u.spec.beam));
     const k = Math.hypot(u.x / MAP.radiusX, u.z / MAP.radiusZ);
     if (k > 0.97) { u.x *= 0.97 / k; u.z *= 0.97 / k; }
   }

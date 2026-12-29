@@ -6,16 +6,29 @@
     "weapons": [{ "kind": "gun", "range": 150, "damage": 9, "salvo": 3, "reload": 1.5, "arc": 180, "speed": 260 }],
     "pd": { "range": 110, "reload": 0.4, "chance": 0.5 }
   },
+  "frigate": {
+    "name": "Air-defence frigate", "role": "Long radar. Shoots down missiles and drones for the ships around it.",
+    "cost": 240, "buildTime": 13, "fleet": 3, "hp": 640, "speed": 23, "accel": 7, "turn": 0.65,
+    "length": 60, "beam": 12, "sensor": 380, "deepDraft": false, "firstNumber": 31,
+    "weapons": [{ "kind": "missile", "range": 180, "damage": 26, "salvo": 2, "reload": 4.5, "arc": 180, "speed": 95 }],
+    "pd": { "range": 150, "reload": 0.3, "chance": 0.6 }
+  },
+  "submarine": {
+    "name": "Attack submarine", "role": "Nearly invisible until it fires. Torpedoes cannot be shot down.",
+    "cost": 380, "buildTime": 19, "fleet": 4, "hp": 420, "speed": 15, "accel": 4, "turn": 0.5,
+    "length": 70, "beam": 9, "sensor": 230, "signature": 0.4, "deepDraft": true, "firstNumber": 78,
+    "weapons": [{ "kind": "torpedo", "range": 210, "damage": 150, "salvo": 2, "reload": 11, "arc": 60, "speed": 44 }]
+  },
   "railgun": {
     "name": "Railgun corvette", "role": "Kills large hulls at long range. Must point its bow at the target.",
     "cost": 420, "buildTime": 20, "fleet": 5, "hp": 760, "speed": 17, "accel": 4, "turn": 0.42,
-    "length": 74, "beam": 14, "sensor": 270, "deepDraft": true, "firstNumber": 67,
+    "length": 76, "beam": 15, "sensor": 270, "deepDraft": true, "firstNumber": 67,
     "weapons": [{ "kind": "rail", "range": 350, "damage": 250, "salvo": 1, "reload": 7, "arc": 35, "speed": 0 }]
   },
   "destroyer": {
     "name": "Destroyer", "role": "Missile salvos. Weak against point defence.",
     "cost": 360, "buildTime": 18, "fleet": 5, "hp": 940, "speed": 19, "accel": 5, "turn": 0.45,
-    "length": 82, "beam": 11, "sensor": 290, "deepDraft": true, "firstNumber": 45,
+    "length": 88, "beam": 11, "sensor": 290, "deepDraft": true, "firstNumber": 45,
     "weapons": [
       { "kind": "missile", "range": 280, "damage": 44, "salvo": 6, "reload": 9, "arc": 180, "speed": 85 },
       { "kind": "gun", "range": 140, "damage": 16, "salvo": 1, "reload": 1.6, "arc": 180, "speed": 260 }
@@ -25,7 +38,7 @@
   "carrier": {
     "name": "Aircraft carrier", "role": "Launches drone strikes far beyond gun range.",
     "cost": 1150, "buildTime": 45, "fleet": 12, "hp": 2800, "speed": 13, "accel": 2.5, "turn": 0.24,
-    "length": 108, "beam": 26, "sensor": 380, "deepDraft": true, "firstNumber": 90,
+    "length": 110, "beam": 28, "sensor": 380, "deepDraft": true, "firstNumber": 90,
     "weapons": [{ "kind": "drone", "range": 460, "damage": 46, "salvo": 6, "reload": 13, "arc": 180, "speed": 75 }],
     "pd": { "range": 100, "reload": 0.6, "chance": 0.45 }
   },

@@ -11,11 +11,11 @@ interface Preset {
 const PRESETS: Record<Sky, Preset> = {
   day: {
     sun: [-0.6, 0.62, 0.42], sunColor: '#fff0dc', sunPower: 3.3, zenith: '#5f8dbd', horizon: '#b4cbdc',
-    fog: '#86a9c1', deep: '#26476a', mid: '#426789', scatter: '#4f93a6', skyPower: 1, clouds: 0.38, exposure: 1, lights: 0,
+    fog: '#86acc8', deep: '#123763', mid: '#285a88', scatter: '#35a9b4', skyPower: 1, clouds: 0.32, exposure: 1, lights: 0,
   },
   dusk: {
     sun: [-0.78, 0.34, -0.5], sunColor: '#ffb27c', sunPower: 3.4, zenith: '#425c98', horizon: '#c99a92',
-    fog: '#6c7398', deep: '#182f57', mid: '#2d4a78', scatter: '#4b8f9d', skyPower: 0.7, clouds: 0.5, exposure: 1.24, lights: 1,
+    fog: '#6c7398', deep: '#122a57', mid: '#254878', scatter: '#3f98a4', skyPower: 0.7, clouds: 0.5, exposure: 1.24, lights: 1,
   },
 };
 

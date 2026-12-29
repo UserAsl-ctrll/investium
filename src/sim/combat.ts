@@ -1,20 +1,25 @@
 import type { Projectile, Unit, WeaponSpec } from './types';
 import { RULES, World } from './world';
-import { angleDelta, dist, turnToward } from './geometry';
+import { angleDelta, dist, inside, turnToward } from './geometry';
+import { blocked } from './terrain';
 
 const RAD = Math.PI / 180;
 
+/** Weapons that need a clear line. The rest climb over or steer around high ground. */
+export const direct = (w?: WeaponSpec): boolean => w?.kind === 'gun' || w?.kind === 'rail' || w?.kind === 'torpedo';
+
 function pickTarget(world: World, u: Unit, w: WeaponSpec): Unit | undefined {
+  const { islands } = world.setup.theatre, clear = (t: Unit) => !direct(w) || !blocked(islands, u.x, u.z, t.x, t.z);
   if (u.order.kind === 'attack') {
     const t = world.units.get(u.order.target);
-    if (t?.seen && dist(u.x, u.z, t.x, t.z) < w.range) return t;
+    if (t?.seen && dist(u.x, u.z, t.x, t.z) < w.range && clear(t)) return t;
   }
   let best: Unit | undefined;
   let bestScore = Infinity;
   for (const t of world.units.values()) {
     if (t.team === u.team || !t.seen) continue;
     const d = dist(u.x, u.z, t.x, t.z);
-    if (d > w.range) continue;
+    if (d > w.range || !clear(t)) continue;
     let score = d;
     if (t.type === 'base') score += 200;
     if (w.kind === 'rail' && t.spec.hp < 500) score += 150;
@@ -28,7 +33,7 @@ const veteran = (u: Unit): number => 1 + World.rank(u) * RULES.vetDamage;
 
 function launch(world: World, u: Unit, t: Unit, w: WeaponSpec, i: number): void {
   const d = dist(u.x, u.z, t.x, t.z);
-  const kind = w.kind === 'gun' ? 'shell' : (w.kind as 'missile' | 'drone');
+  const kind = w.kind === 'gun' ? 'shell' : (w.kind as 'missile' | 'drone' | 'torpedo');
   const flight = d / w.speed;
   const spread = kind === 'shell' ? 5 : 0;
   world.projectiles.push({
@@ -39,7 +44,7 @@ function launch(world: World, u: Unit, t: Unit, w: WeaponSpec, i: number): void 
     tz: t.z + Math.sin(t.h) * t.speed * flight + (world.random() - 0.5) * spread,
     target: t.id, owner: u.id, damage: w.damage * veteran(u), splash: 0, speed: w.speed, age: 0, flight,
     hp: kind === 'drone' ? 2 : 1, returning: false,
-    delay: i * (kind === 'shell' ? 0.12 : kind === 'missile' ? 0.22 : 0.4),
+    delay: i * (kind === 'shell' ? 0.12 : kind === 'missile' ? 0.22 : kind === 'torpedo' ? 0.7 : 0.4),
   });
 }
 
@@ -86,7 +91,7 @@ function pointDefence(world: World, u: Unit, dt: number): void {
   let best: Projectile | undefined;
   let bestD = pd.range;
   for (const p of world.projectiles) {
-    if (p.team === u.team || p.kind === 'shell' || p.delay > 0 || p.hp <= 0) continue;
+    if (p.team === u.team || p.kind === 'shell' || p.kind === 'torpedo' || p.delay > 0 || p.hp <= 0) continue;
     const d = dist(u.x, u.z, p.x, p.z);
     if (d < bestD) { best = p; bestD = d; }
   }
@@ -98,12 +103,13 @@ function pointDefence(world: World, u: Unit, dt: number): void {
 
 /** Height above water. Purely visual, but shared by every consumer. */
 export function altitude(p: Projectile): number {
+  if (p.kind === 'torpedo') return -0.8;
   if (p.kind === 'shell') {
     const k = Math.min(1, p.age / p.flight);
     return 7 + Math.sin(k * Math.PI) * dist(p.sx, p.sz, p.tx, p.tz) * 0.1 - k * 4;
   }
   const rise = Math.min(1, p.age / 1.1);
-  const cruise = p.kind === 'missile' ? 34 : 26;
+  const cruise = p.kind === 'missile' ? 38 : 34;
   const d = dist(p.x, p.z, p.tx, p.tz);
   const dive = p.kind === 'missile' ? Math.min(1, (d + 12) / 90) : Math.min(1, (d + 45) / 100);
   return 8 + (cruise - 8) * rise * (2 - rise) * dive;
@@ -152,16 +158,17 @@ function stepProjectile(world: World, p: Projectile, dt: number): boolean {
 
   const d = dist(p.x, p.z, p.tx, p.tz);
   const speed = p.speed * (0.35 + 0.65 * Math.min(1, p.age / 1.2));
-  p.h = turnToward(p.h, Math.atan2(p.tz - p.z, p.tx - p.x), (d < 50 ? 5 : 2.4) * dt);
+  p.h = turnToward(p.h, Math.atan2(p.tz - p.z, p.tx - p.x), (d < 50 ? 5 : p.kind === 'torpedo' ? 1.1 : 2.4) * dt);
   p.x += Math.cos(p.h) * speed * dt;
   p.z += Math.sin(p.h) * speed * dt;
   if (!p.returning && d < speed * dt + 8) {
     if (p.splash) for (const v of [...world.units.values()]) { if (v.team !== p.team && dist(p.x, p.z, v.x, v.z) < p.splash + v.spec.length * 0.3) world.damage(v, p.damage); }
     if (t) world.damage(t, p.damage, p.owner);
-    world.events.push({ kind: 'impact', x: p.x, z: p.z, power: p.kind === 'missile' ? 1.3 : 1, hit: !!t });
-    if (p.kind === 'missile') return false;
+    world.events.push({ kind: 'impact', x: p.x, z: p.z, power: p.kind === 'missile' ? 1.3 : p.kind === 'torpedo' ? 2 : 1, hit: !!t });
+    if (p.kind !== 'drone') return false;
     p.returning = true;
   }
+  if (p.kind === 'torpedo' && inside(world.setup.theatre.islands, p.x, p.z)) return false;
   return p.kind === 'drone' || p.age < 14;
 }
 

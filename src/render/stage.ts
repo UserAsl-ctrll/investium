@@ -3,6 +3,7 @@ import type { SimEvent, Theatre, Unit } from '../sim/types';
 import type { World } from '../sim/world';
 import { Atmosphere, type Sky } from './atmosphere';
 import { Effects } from './fx';
+import { Islands } from './islands';
 import { Ocean } from './ocean';
 import { Post } from './post';
 import { SurfaceMap } from './surface';
@@ -17,7 +18,7 @@ const TIERS: Record<Quality, { scale: number; atmos: boolean; reflection: number
   ultra: { ssr: true, refraction: true, scale: 2, atmos: true, reflection: 0.6, lens: true, bloom: true, samples: 4, shadow: 2048 },
   high: { ssr: true, refraction: true, scale: 1.25, atmos: true, reflection: 0.5, lens: true, bloom: true, samples: 4, shadow: 1536 },
   medium: { ssr: false, refraction: true, scale: 1, atmos: false, reflection: 0.35, lens: true, bloom: true, samples: 2, shadow: 1024 },
-  low: { ssr: false, refraction: false, scale: 0.75, atmos: false, reflection: 0, lens: false, bloom: false, samples: 0, shadow: 768 },
+  low: { ssr: false, refraction: false, scale: 0.68, atmos: false, reflection: 0, lens: false, bloom: false, samples: 0, shadow: 768 },
 };
 
 /** Owns the GPU: scene layers (sky, water, hulls, effects) and the order they are drawn in. */
@@ -30,6 +31,7 @@ export class Stage {
   quality: Quality = 'high';
   private scene = new THREE.Scene();
   private ocean: Ocean;
+  private islands: Islands;
   private surface: SurfaceMap;
   private reflectionTarget = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 0 });
   private refractionTarget = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthTexture: new THREE.DepthTexture(4, 4, THREE.UnsignedIntType) });
@@ -50,7 +52,7 @@ export class Stage {
     const sea = seaTexture();
     this.atmosphere = new Atmosphere(this.renderer, this.scene, sea);
     this.surface = new SurfaceMap(Math.min(2048, this.renderer.capabilities.maxTextureSize));
-    this.ocean = new Ocean(this.atmosphere, this.surface);
+    this.ocean = new Ocean(this.atmosphere, this.surface, (this.islands = new Islands(this.atmosphere)));
     this.vessels = new Vessels(this.atmosphere);
     this.effects = new Effects(this.vessels, this.atmosphere);
     this.post = new Post(this.renderer, this.atmosphere);
@@ -62,13 +64,14 @@ export class Stage {
     this.ocean.refraction.value = this.refractionTarget.texture;
     this.ocean.refractionDepth.value = this.refractionTarget.depthTexture;
     this.ocean.reflection.value = this.reflectionTarget.texture;
-    this.scene.add(this.atmosphere.dome, this.ocean.mesh, this.vessels.group, this.vessels.navLights, this.effects.group);
+    this.scene.add(this.atmosphere.dome, this.ocean.mesh, this.islands.group, this.vessels.group, this.vessels.navLights, this.effects.group);
   }
 
   setQuality(q: Quality): void {
     this.quality = q;
     const t = TIERS[q];
     this.post.atmos = t.atmos; this.post.lens = t.lens; this.post.bloom = t.bloom; this.post.ssr = t.ssr;
+    this.ocean.lite = q === 'low';
     this.post.scene.samples = t.samples;
     this.post.scene.dispose();
     const shadow = this.atmosphere.sun.shadow;
@@ -91,9 +94,11 @@ export class Stage {
   }
 
   /** Loads the terrain of a battlefield. */
-  setTheatre({ shoals, fog }: Theatre): void {
-    for (const [slots, areas] of [[this.ocean.shoals, shoals], [this.post.fogBanks, fog]] as const)
-      slots.forEach((v, i) => (areas[i] ? v.set(areas[i].x, areas[i].z, areas[i].r) : v.set(9e4, 9e4, 1)));
+  setTheatre(theatre: Theatre): void {
+    const { fog } = theatre;
+    this.post.fogBanks.forEach((v, i) => (fog[i] ? v.set(fog[i].x, fog[i].z, fog[i].r) : v.set(9e4, 9e4, 1)));
+    this.islands.load(theatre);
+    this.effects.shore = this.islands.shore;
   }
 
   setSky(sky: Sky): Sky { return this.atmosphere.current === sky ? sky : this.atmosphere.toggle(); }
@@ -132,7 +137,9 @@ export class Stage {
     this.renderer.clear();
     rig.camera.layers.set(HULL_LAYER);
     hullClip.value = -1;
+    this.islands.group.visible = false; // the ocean shader paints the seabed itself
     this.renderer.render(this.scene, rig.camera);
+    this.islands.group.visible = true;
     hullClip.value = 0;
   }
 

@@ -57,7 +57,7 @@ vec3 skyColor(vec3 d) {
   c += uSunColor * (0.09 * pow(s, 6.0) + 0.25 * pow(s, 60.0));
   vec2 p = d.xz / (d.y + 0.18);
   float cover = smoothstep(0.42, 0.7, cloudNoise(p * 0.13 + uTime * 0.0006)) * smoothstep(0.0, 0.25, d.y);
-  return mix(c, uHorizon * 1.15 + uSunColor * 0.1 * (0.4 + s), cover * 0.75);
+  return mix(c, uHorizon * 1.15 + uSunColor * 0.1 * (0.4 + s), cover * 0.4);
 }`;
 
 /** Light focused by the waves: two drifting ridge patterns, bright only where both peak. */
