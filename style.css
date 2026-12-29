@@ -1,0 +1,58 @@
+:root{--bar:#2b2a2d;--deep:#1c1b1e;--ink:#f3ead0;--dim:#b9b09a;--gold:#efb02e;--red:#d23a25;--line:#45424a}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{color-scheme:dark;margin:0;display:flex;flex-direction:column;overflow:hidden;background:var(--bar);color:var(--ink);font:500 16px/1.3 "Alegreya Sans",Candara,sans-serif;user-select:none;-webkit-user-select:none}
+button{font:inherit;color:inherit;background:var(--line);border:0;border-radius:4px;min-height:44px;padding:4px 12px;cursor:pointer;touch-action:manipulation}
+button:hover:not(:disabled){background:#59555f}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid #fff;outline-offset:1px}
+header{display:flex;align-items:center;gap:8px 22px;padding:6px 16px;flex-wrap:wrap}
+#waveBox b{font-size:20px;font-weight:800;margin-right:10px}
+#waveBox span,.stat span{color:var(--dim)}
+.stat{display:flex;align-items:center;gap:8px;font-variant-numeric:tabular-nums}
+.stat b{font-size:20px;font-weight:800}
+.stat i{width:110px;height:12px;background:var(--deep);border-radius:3px;overflow:hidden}
+.stat u{display:block;height:100%;background:var(--gold)}
+#gold{color:var(--gold)}
+nav{margin-left:auto;display:flex;gap:6px}
+nav [aria-pressed=true]#pause{background:var(--gold);color:var(--deep)}
+#sound[aria-pressed=false]{text-decoration:line-through;color:var(--dim)}
+#stage{flex:1;min-height:0;position:relative;background:#3c4d33;overflow:hidden}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#go{position:absolute;right:16px;top:14px;background:var(--red);font-weight:800;font-size:18px;padding:6px 20px;box-shadow:0 3px 0 #7d1f1a}
+#go:hover{background:#e34a33!important}
+#tip{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);margin:0;max-width:calc(100% - 32px);padding:7px 16px;background:rgba(28,27,30,.88);border-radius:4px;text-align:center;pointer-events:none}
+#tip:empty{display:none}
+#panel{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(460px,calc(100% - 32px));max-height:calc(100% - 16px);overflow:auto;padding:22px 26px;background:rgba(28,27,30,.94);border-radius:6px}
+h1{margin:0 0 6px;font:600 clamp(34px,6vw,46px)/1 "Grenze Gotisch","Old English Text MT",serif;color:var(--ink)}
+#panel p{margin:0 0 12px}
+#panel ul{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:8px}
+#panel li{display:flex;gap:12px;align-items:center}
+#panel li canvas{width:38px;height:42px;flex:none}
+#pKeys{color:var(--dim)}
+#start{width:100%;min-height:50px;background:var(--gold);color:#241a08;font-size:19px;font-weight:800}
+#start:hover{background:#ffc74f!important}
+footer{display:flex;gap:8px 18px;padding:8px 16px;align-items:stretch;justify-content:space-between;flex-wrap:wrap}
+#squads{display:flex;gap:4px;flex:1 1 300px;overflow-x:auto;padding:2px}
+#squads button{flex:none;width:50px;padding:4px 3px;background:none;position:relative;display:grid;justify-items:center;gap:3px}
+#squads button[aria-pressed=true]{background:#605b67;box-shadow:inset 0 0 0 2px var(--ink)}
+#squads canvas{width:32px;height:36px}
+#squads i{width:40px;height:5px;background:var(--deep);border-radius:2px;overflow:hidden}
+#squads u{display:block;height:100%;background:#a6c25a}
+#powers,#shop{display:flex;gap:6px}
+footer div button{position:relative;text-align:left;overflow:hidden}
+footer b,footer span{display:block;position:relative;white-space:nowrap}
+footer b{font-weight:800}
+footer span{font-size:14px;color:var(--dim)}
+#powers button{background:linear-gradient(#5c5863,#5c5863) no-repeat left/var(--p,100%) 100% var(--deep)}
+#powers button.on{box-shadow:inset 0 0 0 2px var(--gold)}
+kbd{position:absolute;right:6px;top:3px;font:inherit;font-size:13px;color:var(--dim)}
+#powers button{padding-right:26px}
+#shop span{color:var(--gold)}
+@media(max-width:1180px){#squads{flex-basis:100%}#powers,#shop{flex:1 1 auto}#powers button,#shop button{flex:1 1 auto}}
+@media(max-width:760px){
+  header{padding:4px 16px;gap:4px 14px}.stat i{width:60px}#campBox span{display:none}nav button{padding:4px 9px}nav{margin-left:auto}
+  footer{padding:4px 16px 8px;gap:6px}#powers,#shop{flex:1 1 100%}#powers button,#shop button{flex:1 1 0;padding:4px 8px}
+  footer #powers span,kbd{display:none}footer b{font-size:14px;line-height:1.1;white-space:normal}#panel{padding:16px 18px}
+}

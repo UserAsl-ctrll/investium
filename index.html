@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Guardianes del puente</title>
+<meta name="claude:search" content="Juego de estrategia en tiempo real en español. Mandas escuadras de arqueros y lanceros para defender un puente sobre una cascada contra siete oleadas. Paisaje isométrico pintado, con escudos rojos y amarillos. Táctica medieval, RTS, defensa de campamento.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@500;700;800&family=Grenze+Gotisch:wght@600&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div id="waveBox"><b id="wave"></b><span id="status"></span></div>
+  <div class="stat" id="campBox"><span>Campamento</span><i><u id="campBar"></u></i><b id="camp"></b></div>
+  <div class="stat"><span>Oro</span><b id="gold"></b></div>
+  <nav>
+    <button id="pause" aria-pressed="false">Pausa</button>
+    <button id="speed">x1</button>
+    <button id="sound" aria-pressed="true">Sonido</button>
+  </nav>
+</header>
+<main id="stage">
+  <canvas id="cv" aria-label="Campo de batalla"></canvas>
+  <button id="go">Que vengan</button>
+  <p id="tip" role="status"></p>
+  <section id="panel">
+    <h1 id="pTitle">Guardianes del puente</h1>
+    <p id="pText">Siete oleadas quieren cruzar y quemar tu campamento. Las verás formar al otro lado antes de atacar.</p>
+    <ul id="pHow">
+      <li><canvas data-crest="spear"></canvas><span><b>Lanceros</b> cierran el puente. Paran escudos y carros.</span></li>
+      <li><canvas data-crest="archer"></canvas><span><b>Arqueros</b> disparan más lejos y más fuerte desde el cerro.</span></li>
+      <li><canvas data-crest="wagon"></canvas><span><b>Carros</b> casi no notan las flechas: ve a por ellos con lanzas.</span></li>
+    </ul>
+    <p id="pKeys">Toca una escuadra y luego el terreno. Con ratón, arrastra para elegir varias.</p>
+    <button id="start">Defender el puente</button>
+  </section>
+</main>
+<footer>
+  <div id="squads" aria-label="Escuadras"></div>
+  <div id="powers">
+    <button data-power="rain"><b>Lluvia de flechas</b><span>Elige una zona</span><kbd>Q</kbd></button>
+    <button data-power="wall"><b>Muro de escudos</b><span>Lanceros aguantan 8 s</span><kbd>W</kbd></button>
+    <button data-power="charge"><b>Carga</b><span>Empuja al barranco</span><kbd>E</kbd></button>
+  </div>
+  <div id="shop">
+    <button data-buy="spear"><b>Lanceros</b><span></span></button>
+    <button data-buy="archer"><b>Arqueros</b><span></span></button>
+    <button data-buy="heal"><b>Curar y reponer</b><span></span></button>
+  </div>
+</footer>
+<script src="js/config.js"></script>
+<script src="js/sim.js"></script>
+<script src="js/paint.js"></script>
+<script src="js/sound.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
